@@ -205,8 +205,75 @@
     const t = currentTeacher();
     if (isBatch() || !t) return "";
     if (t.declinedOn) return `<div class="mb-5">${UI.alert({ tone: "highlight", title: "O docente sinalizou que não deseja participar neste ciclo", body: "Confirme com o docente antes de iniciar o processo." })}</div>`;
-    if (t.process.status === "andamento") return `<div class="mb-5">${UI.alert({ tone: "info", title: `${t.process.label}`, body: "Você pode revisar as coautorias e confirmar novamente para atualizar o processo." })}</div>`;
+    if (t.process.status === "andamento") {
+      const coordenacao = PPGI.Auth.isCoordination();
+      const acoes = [
+        UI.button("⟳ Recalcular", { variant: "outline", action: "recalcular" }),
+        coordenacao ? UI.button("✓ Deferir", { action: "decidir", data: { status: "DEFERIDO" } }) : "",
+        coordenacao ? UI.button("✗ Indeferir", { variant: "danger", action: "decidir", data: { status: "INDEFERIDO" } }) : "",
+        UI.button("Cancelar processo", { variant: "ghost", action: "decidir", data: { status: "CANCELADO" } }),
+      ].join("");
+      const corpo = coordenacao
+        ? "Confira os requisitos e as coautorias abaixo e registre a decisão da coordenação."
+        : "Confira os requisitos e as coautorias. A decisão (deferir ou indeferir) é da coordenação.";
+      return `<div class="mb-5">${UI.alert({ tone: "info", title: `${t.process.label}`, body: corpo, actions: `<span class="flex flex-wrap gap-2">${acoes}</span>` })}</div>`;
+    }
+    if (t.process.status === "credenciado" || t.process.status === "indeferido") {
+      return `<div class="mb-5">${UI.alert({ tone: t.process.status === "credenciado" ? "ok" : "error", title: t.process.label, body: `O parecer pode ser gerado e enviado na aba Relatório.`, actions: UI.button("Ir para o relatório", { variant: "outline", href: TeacherHeader.teacherUrl("relatorios", t.id) }) })}</div>`;
+    }
     return "";
+  }
+
+  /* ---------- Decisão da coordenação ---------- */
+  const decisao = { vinculo: "PERMANENTE", validoAte: "" };
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "decisao-vinculo") decisao.vinculo = e.target.value;
+    if (e.target && e.target.id === "decisao-validade") decisao.validoAte = e.target.value;
+  });
+
+  async function registrarDecisao(status) {
+    const t = currentTeacher();
+    try {
+      await UseCases.decideProcess(t.id, status, status === "DEFERIDO" ? { vinculo: t.ppgi ? undefined : decisao.vinculo, validoAte: decisao.validoAte || undefined } : {});
+      Feedback.toast({ DEFERIDO: "Processo deferido.", INDEFERIDO: "Processo indeferido.", CANCELADO: "Processo cancelado." }[status]);
+    } catch (erro) {
+      Feedback.toast(erro.message, "error");
+    }
+    state.started = null;
+    view.refresh();
+  }
+
+  function decidir(el) {
+    const status = el.dataset.status;
+    const t = currentTeacher();
+    const credenciamento = !t.ppgi;
+    decisao.vinculo = "PERMANENTE";
+    decisao.validoAte = "";
+    const camposDeferir = status !== "DEFERIDO" ? "" : `
+      ${credenciamento ? `<label for="decisao-vinculo" class="mt-3 block text-[14px] font-semibold text-ppgi">Vínculo no PPGI</label>
+        <select id="decisao-vinculo" class="field-input mt-1"><option value="PERMANENTE">Permanente</option><option value="COLABORADOR">Colaborador</option></select>` : ""}
+      <label for="decisao-validade" class="mt-3 block text-[14px] font-semibold text-ppgi">Válido até (opcional)</label>
+      <input id="decisao-validade" type="date" class="field-input mt-1">`;
+    const textos = {
+      DEFERIDO: `Registrar o <strong>deferimento</strong> do processo de ${esc(t.name)}?${credenciamento ? " O docente passa a ter o vínculo escolhido no PPGI." : ""}`,
+      INDEFERIDO: `Registrar o <strong>indeferimento</strong> do processo de ${esc(t.name)}?`,
+      CANCELADO: `Cancelar o processo de ${esc(t.name)}? Ele deixa de aparecer como em andamento.`,
+    };
+    Feedback.openModal({
+      title: { DEFERIDO: "Deferir processo", INDEFERIDO: "Indeferir processo", CANCELADO: "Cancelar processo" }[status],
+      body: `<p>${textos[status]}</p>${camposDeferir}`,
+      actions: [{ text: "Voltar", variant: "outline" }, { text: "Confirmar", variant: status === "DEFERIDO" ? "primary" : "danger", onClick: () => registrarDecisao(status) }],
+    });
+  }
+
+  async function recalcular() {
+    try {
+      const r = await UseCases.recalculateProcess(currentTeacher().id);
+      Feedback.toast(`Processo recalculado: ${formatNumber(r.pesquisa.total)} pontos, ${r.apto ? "apto" : "com pendências"}.`);
+    } catch (erro) {
+      Feedback.toast(erro.message, "error");
+    }
+    view.refresh();
   }
 
   function render() {
@@ -223,7 +290,7 @@
           ${configuration()}
           ${main}
           <div class="flex flex-wrap gap-3">
-            ${UI.button(`Iniciar ${processType() === "—" ? "processo" : processType().toLowerCase()}`, { action: "confirm-start", disabled: !list.length })}
+            ${UI.button(`Iniciar ${processType() === "—" ? "processo" : processType().toLowerCase()}`, { action: "confirm-start", disabled: !list.length || (!isBatch() && currentTeacher() && currentTeacher().process.status === "andamento") })}
             ${UI.button("Cancelar", { variant: "outline", href: cancelHref })}
           </div>
         </div>
@@ -296,6 +363,8 @@
       render,
       actions: {
         "set-mode": (el) => { state.mode = el.dataset.value; state.started = null; view.refresh(); },
+        decidir,
+        recalcular,
         "select-all": () => { setType(state.type); view.refresh(); },
         "clear-batch": () => { state.batch = []; view.refresh(); },
         "remove-ineligible": removeIneligible,

@@ -9,6 +9,9 @@ const numero = (n) => (n == null ? "—" : Number(n).toLocaleString("pt-BR", { m
 const dataBr = (d) => (d ? new Date(d).toISOString().slice(0, 10).split("-").reverse().join("/") : "—");
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+/** "≥ 3.5 pontos" → "≥ 3,5 pontos" (decimal com vírgula, como no resto do parecer). */
+const exigido = (r) => String(r.exigido).replace(/(\d)\.(\d)/g, "$1,$2");
+
 function montarParecer(avaliacao, calculo) {
   const tipo = TIPO[avaliacao.tipo];
   const resolucao = avaliacao.resolucao?.numero_ano ?? calculo.resolucao?.numero_ano ?? "";
@@ -19,7 +22,7 @@ function montarParecer(avaliacao, calculo) {
     : `O(a) docente não atende a ${calculo.requisitos.length - calculo.atendidos} critério(s) da Resolução nº ${resolucao}.`;
   const marca = (r) => (r.atendido ? "Atendido" : "Não atendido");
 
-  const linhasReq = calculo.requisitos.map((r) => `- ${r.descricao}: ${numero(r.obtido)} (exigido ${r.exigido}) — ${marca(r)}`);
+  const linhasReq = calculo.requisitos.map((r) => `- ${r.descricao}: ${numero(r.obtido)} (exigido ${exigido(r)}) — ${marca(r)}`);
   const linhasPub = calculo.pesquisa.linhas
     .filter((l) => l.considerada)
     .map((l) => `- ${l.ano} · ${l.titulo} · ${l.veiculo ?? "—"} · ${l.estrato ?? "N"} · ${numero(l.pontos)} pt${l.divisor > 1 ? ` (÷${l.divisor})` : ""}`);
@@ -47,7 +50,7 @@ function montarParecer(avaliacao, calculo) {
 <p>${esc(situacao)}<br>Período de Pesquisa: <b>${calculo.periodo.inicio} a ${calculo.periodo.fim}</b>. Pontuação: <b>${numero(calculo.pesquisa.total)}</b> pontos.</p>
 <table style="border-collapse:collapse;width:100%" border="1" cellpadding="6">
 <tr style="background:#eef4f7"><th align="left">Critério</th><th>Exigido</th><th>Obtido</th><th>Situação</th></tr>
-${calculo.requisitos.map((r) => `<tr><td>${esc(r.descricao)}</td><td align="center">${esc(r.exigido)}</td><td align="center">${esc(numero(r.obtido))}</td><td align="center" style="color:${r.atendido ? "#1b7a3a" : "#b3261e"}">${marca(r)}</td></tr>`).join("\n")}
+${calculo.requisitos.map((r) => `<tr><td>${esc(r.descricao)}</td><td align="center">${esc(exigido(r))}</td><td align="center">${esc(numero(r.obtido))}</td><td align="center" style="color:${r.atendido ? "#1b7a3a" : "#b3261e"}">${marca(r)}</td></tr>`).join("\n")}
 </table>
 ${excecoes.length ? `<p><b>Exceções:</b><br>${calculo.excecoes.map((e) => esc(e.descricao)).join("<br>")}</p>` : ""}
 <p><b>${esc(conclusao)}</b></p>

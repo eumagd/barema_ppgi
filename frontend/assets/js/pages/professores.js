@@ -62,7 +62,7 @@
     const failure = r.failed.length
       ? UI.alert({
           tone: "error",
-          title: Format.plural(r.failed.length, "docente não foi sincronizado", "docentes não foram sincronizados"),
+          title: Format.plural(r.failed.length, "arquivo não foi importado", "arquivos não foram importados"),
           body: `${r.failed.map((t) => esc(t.name)).join("<br>")}`,
           actions: UI.button("Fechar", { variant: "outline", action: "dismiss-sync" }),
         })

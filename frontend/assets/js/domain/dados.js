@@ -33,6 +33,14 @@
     return { ...base, status: "nenhum", label: `${tipo} cancelado` };
   }
 
+  /** Tipo do processo deste ciclo (aberto ou já decidido no ano), ou null. As telas
+   *  de cálculo, requisitos e relatório usam esse tipo, para o parecer de um
+   *  credenciamento deferido não passar a mostrar as regras do recredenciamento. */
+  function tipoDoCiclo(av) {
+    if (!av || av.status === "CANCELADO") return null;
+    return String(av.data_solicitacao).slice(0, 4) === String(new Date().getFullYear()) ? av.tipo : null;
+  }
+
   function contarTurmas(turmas, nivel) {
     return turmas
       .filter((t) => t.nivel === nivel && !t.estudo_dirigido)
@@ -57,6 +65,7 @@
       // Sem ID nem link do Lattes, o docente fica fora da importação em lote.
       lattesSync: d.data_ultima_atualizacao ? dataBr(d.data_ultima_atualizacao) : d.id_lattes || d.url_lattes ? "não importado" : null,
       process: processo(av),
+      cycleType: TIPOS[tipoDoCiclo(av)] || null,
       report: av ? { status: RELATORIOS[av.status_relatorio], date: dataBr(av.data_envio_relatorio), id_processo: av.id_processo } : null,
       declinedOn: dataBr(d.data_recusa_participacao),
       undergradCourses: contarTurmas(d.turmas, "GRADUACAO"),
@@ -84,7 +93,8 @@
     cache.calculos = new Map();
     cache.periodo = periodo;
     await emParalelo(cache.docentes, async (t) => {
-      const calculo = await Api.get(`/docentes/${t.id}/calculo?inicio=${periodo.years[0]}&fim=${periodo.years[periodo.years.length - 1]}`);
+      const tipo = t.cycleType ? `&tipo=${t.cycleType.toUpperCase()}` : "";
+      const calculo = await Api.get(`/docentes/${t.id}/calculo?inicio=${periodo.years[0]}&fim=${periodo.years[periodo.years.length - 1]}${tipo}`);
       cache.calculos.set(chave(t.id, periodo), calculo);
     });
     cache.carregado = true;

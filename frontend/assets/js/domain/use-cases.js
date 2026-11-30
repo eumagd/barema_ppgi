@@ -76,7 +76,9 @@
   /* ---------- Credenciamento ---------- */
   const PROCESS_TYPES = ["Credenciamento", "Recredenciamento"];
 
+  /** O processo deste ciclo define o tipo; sem ele, quem já está no PPGI faz recredenciamento. */
   function processTypeFor(teacher) {
+    if (teacher.cycleType) return teacher.cycleType;
     return teacher.ppgi ? "Recredenciamento" : "Credenciamento";
   }
 
@@ -96,6 +98,26 @@
       PPGI.Feedback.toast(falhas.map((f) => `${(Repository.findTeacher(f.id_docente) || {}).name || f.id_docente}: ${f.erro}`).join(" · "), "error");
     }
     return resultados;
+  }
+
+  /** Tramitação: DEFERIDO/INDEFERIDO (coordenação) ou CANCELADO. Lança o erro da API. */
+  async function decideProcess(teacherId, status, { vinculo, validoAte } = {}) {
+    const id = latestProcessId(teacherId);
+    if (!id) throw new Error("O docente não tem processo aberto.");
+    const corpo = { status };
+    if (vinculo) corpo.vinculo = vinculo;
+    if (validoAte) corpo.valido_ate = validoAte;
+    await Api.patch(`/avaliacoes/${id}`, corpo);
+    await Dados.recarregar();
+  }
+
+  /** Refaz o cálculo gravado no processo em andamento (ex.: depois de importar ou revisar). */
+  async function recalculateProcess(teacherId) {
+    const id = latestProcessId(teacherId);
+    if (!id) throw new Error("O docente não tem processo aberto.");
+    const r = await Api.post(`/avaliacoes/${id}/recalcular`);
+    await Dados.recarregar();
+    return r;
   }
 
   /* ---------- Relatório individual ---------- */
@@ -154,7 +176,7 @@
 
   PPGI.UseCases = {
     unlinkFromPpgi, restorePpgiLink, flagNotParticipating, unflagNotParticipating, importCsv, importZip, saveOrcid, importOpenAlex,
-    PROCESS_TYPES, processTypeFor, candidatesFor, startProcess, generateReport, sendReport, fetchReport,
+    PROCESS_TYPES, processTypeFor, candidatesFor, startProcess, decideProcess, recalculateProcess, generateReport, sendReport, fetchReport,
     exportProduction, exportEvaluations, resetSampleData,
   };
 })((window.PPGI = window.PPGI || {}));

@@ -32,7 +32,15 @@
     program: "Programa de Pós-Graduação em Informática",
   };
 
-  const CYCLE = { year: "2026", deadline: "30/11/2026", deadlineIso: "2026-11-30", resolution: "Resolução nº 1/2025" };
+  /* Ciclo de avaliação: o ano corrente. Prazo provisório no fim do ano; ajuste PRAZO_DO_CICLO quando a secretaria definir a data. */
+  const ANO_CICLO = new Date().getFullYear();
+  const PRAZO_DO_CICLO = `${ANO_CICLO}-12-31`;
+  const CYCLE = {
+    year: String(ANO_CICLO),
+    deadline: PRAZO_DO_CICLO.split("-").reverse().join("/"),
+    deadlineIso: PRAZO_DO_CICLO,
+    resolution: "Resolução nº 1/2025",
+  };
 
   const TEAM = {
     members: ["Anna Beatriz Bernardo", "Magdiel Santos", "Mariana Lessa"],
