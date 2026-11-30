@@ -1,66 +1,25 @@
 /*
- * Dados de demonstração — os mesmos docentes e publicações fictícios do front end.
+ * Dados de DEMONSTRAÇÃO (fictícios) — APAGA tudo o que houver no banco.
  * Rodar com: npx prisma db seed
+ *
+ * O cenário está em prisma/demo-dados.js. O seed usa os próprios serviços da plataforma
+ * (carga Qualis, importação do QLattes, Fuzzy Match e motor de cálculo), então os números
+ * mostrados nas telas são exatamente os que o sistema calcula.
+ *
+ * Para uso real, NÃO rode o seed: use `npm run preparar` e `npm run criar-usuario`.
  */
 const { PrismaClient } = require("@prisma/client");
-const crypto = require("node:crypto");
+const { hashSenha } = require("../src/lib/senha");
+const { normalizarTexto } = require("../src/lib/texto");
+const { PARAMETROS } = require("../src/dominio/parametros-resolucao-1-2025");
+const { criarAutor } = require("../src/modulos/cadastros/comum");
+const { criarServicoQualis } = require("../src/modulos/qualis/qualis.servico");
+const { criarServicoImportacao } = require("../src/modulos/importacoes/importacao.servico");
+const { criarServicoFuzzy } = require("../src/modulos/correspondencias/fuzzy.servico");
+const { criarServicoCalculo } = require("../src/modulos/avaliacoes/calculo.servico");
+const demo = require("./demo-dados");
 
 const prisma = new PrismaClient();
-
-/* Mesma regra de fn_normaliza_texto (migração 20261124120500). */
-function normalizar(texto) {
-  return String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-/* Pontuação por estrato e demais parâmetros da Resolução nº 1/2025 (fonte única no back end). */
-const { PESOS_ESTRATO: QUALIS_POINTS, PARAMETROS } = require("../src/dominio/parametros-resolucao-1-2025");
-const PERIODO = [2023, 2024, 2025];
-const ANO_BASE_QUALIS = 2024;
-const AREA = "Ciência da Computação";
-
-/* Hash simples com scrypt (módulo nativo do Node, sem dependências extras). */
-function hashSenha(senha) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(senha, salt, 64).toString("hex");
-  return `scrypt$${salt}$${hash}`;
-}
-
-const DOCENTES = [
-  { chave: "ana", departamento: "Ciência da Computação", matricula: "IC0001", nome: "Ana C. Souza", email: "ana.souza@ic.ufal.br", vinculo: "PERMANENTE", citacao: "SOUZA, A. C." },
-  { chave: "bruno", departamento: "Sistemas de Software", matricula: "IC0002", nome: "Bruno M. Lima", email: "bruno.lima@ic.ufal.br", vinculo: "PERMANENTE", citacao: "LIMA, B. M." },
-  { chave: "carla", departamento: "Ciência da Computação", matricula: "IC0003", nome: "Carla R. Pereira", email: "carla.pereira@ic.ufal.br", vinculo: null, citacao: "PEREIRA, C. R." },
-  { chave: "fernanda", departamento: "Sistemas de Software", matricula: "IC0005", nome: "Fernanda P. Rocha", email: "fernanda.rocha@ic.ufal.br", vinculo: "PERMANENTE", citacao: "ROCHA, F. P." },
-  { chave: "gustavo", departamento: "Computação Aplicada", matricula: "IC0006", nome: "Gustavo T. Nogueira", email: "gustavo.nogueira@ic.ufal.br", vinculo: "COLABORADOR", citacao: "NOGUEIRA, G. T." },
-  { chave: "helena", departamento: "Ciência da Computação", matricula: "IC0007", nome: "Helena S. Barros", email: "helena.barros@ic.ufal.br", vinculo: "COLABORADOR", citacao: "BARROS, H. S." },
-];
-
-/* issn_sigla fictício para periódicos (DEMO-xxxx); sigla real para conferências. */
-const VEICULOS = [
-  { chave: "JNA", nome: "Journal of Network Analytics", issn_sigla: "DEMO-0001", tipo: "PERIODICO", estrato: "A1" },
-  { chave: "TPDS", nome: "IEEE Transactions on Parallel and Distributed Systems", issn_sigla: "DEMO-0002", tipo: "PERIODICO", estrato: "A2" },
-  { chave: "SBBD", nome: "Simpósio Brasileiro de Banco de Dados", issn_sigla: "SBBD", tipo: "CONFERENCIA", estrato: "A4" },
-  { chave: "CLOSER", nome: "Int. Conference on Cloud Computing and Services Science", issn_sigla: "CLOSER", tipo: "CONFERENCIA", estrato: "A3" },
-  { chave: "JSERD", nome: "Journal of Software Engineering Research and Development", issn_sigla: "DEMO-0003", tipo: "PERIODICO", estrato: "A4" },
-  { chave: "RITA", nome: "Revista de Informática Teórica e Aplicada", issn_sigla: "DEMO-0004", tipo: "PERIODICO", estrato: "B3" },
-  { chave: "IOTJ", nome: "IEEE Internet of Things Journal", issn_sigla: "DEMO-0005", tipo: "PERIODICO", estrato: "A1" },
-  { chave: "WSCAD", nome: "Simpósio em Sistemas Computacionais de Alto Desempenho", issn_sigla: "WSCAD", tipo: "CONFERENCIA", estrato: "B2" },
-  { chave: "INS", nome: "Information Sciences", issn_sigla: "DEMO-0006", tipo: "PERIODICO", estrato: "A1" },
-  { chave: "ACCESS", nome: "IEEE Access", issn_sigla: "DEMO-0007", tipo: "PERIODICO", estrato: "A2" },
-];
-
-const PUBLICACOES = [
-  { titulo: "Detecção de anomalias em fluxos de rede", veiculo: "JNA", ano: 2024, autores: ["bruno", "fernanda"], correspondencia: 98 },
-  { titulo: "Compressão de modelos federados", veiculo: "TPDS", ano: 2024, autores: ["bruno", "ana", "gustavo"], correspondencia: 95 },
-  { titulo: "Benchmark de consultas em grafos", veiculo: "SBBD", ano: 2023, autores: ["bruno"] },
-  { titulo: "Serviços adaptativos em nuvem", veiculo: "CLOSER", ano: 2025, autores: ["bruno", "helena"], correspondencia: 93 },
-  { titulo: "Ferramenta de testes mutantes", veiculo: "JSERD", ano: 2023, autores: ["bruno"] },
-  { titulo: "Revisão sistemática de SLAs", veiculo: "RITA", ano: 2024, autores: ["bruno"] },
-  { titulo: "Edge scheduling for IoT workloads", veiculo: "IOTJ", ano: 2025, autores: ["bruno", "fernanda"], correspondencia: 98 },
-  { titulo: "Orquestração de contêineres em clusters acadêmicos", veiculo: "WSCAD", ano: 2022, autores: ["bruno"] },
-  { titulo: "Fuzzy matching of author names", veiculo: "SBBD", ano: 2023, autores: ["ana", "fernanda"], correspondencia: 91 },
-  { titulo: "Aprendizado ativo para classificação de textos", veiculo: "INS", ano: 2024, autores: ["ana"] },
-  { titulo: "Gêmeos digitais para cidades inteligentes", veiculo: "ACCESS", ano: 2025, autores: ["fernanda", "helena"], correspondencia: 96 },
-];
 
 async function limpar() {
   // Ordem inversa das dependências.
@@ -75,10 +34,11 @@ async function limpar() {
   await prisma.coorientacao.deleteMany();
   await prisma.discente.deleteMany();
   await prisma.externo.deleteMany();
-  await prisma.docente.deleteMany();
-  await prisma.importacao.deleteMany();
   await prisma.turma.deleteMany();
   await prisma.disciplina.deleteMany();
+  await prisma.docente.deleteMany();
+  await prisma.importacao.deleteMany();
+  await prisma.loteImportacao.deleteMany();
   await prisma.parametro.deleteMany();
   await prisma.resolucao.deleteMany();
   await prisma.tokenRedefinicaoSenha.deleteMany();
@@ -88,151 +48,135 @@ async function limpar() {
 async function main() {
   await limpar();
 
+  /* Acesso e resolução */
   await prisma.usuario.createMany({
     data: [
       { nome: "Secretaria do PPGI", email: "secretaria@ic.ufal.br", senha_hash: hashSenha("ppgi2026"), perfil: "SECRETARIA" },
       { nome: "Coordenação do PPGI", email: "coordenacao@ic.ufal.br", senha_hash: hashSenha("ppgi2026"), perfil: "COORDENACAO" },
     ],
   });
-
+  const coordenacao = await prisma.usuario.findUnique({ where: { email: "coordenacao@ic.ufal.br" } });
   const resolucao = await prisma.resolucao.create({
     data: {
       numero_ano: "1/2025",
       data_vigencia: new Date("2025-01-01"),
-      link_documento:
-        "https://ic.ufal.br/pt-br/pos-graduacao/informatica/documentos/regimento/resolucoes/resolucoes_-1-_assinado-1.pdf/view",
+      link_documento: "https://ic.ufal.br/pt-br/pos-graduacao/informatica/documentos/regimento/resolucoes/resolucoes_-1-_assinado-1.pdf/view",
     },
   });
+  await prisma.parametro.createMany({ data: PARAMETROS.map((p) => ({ ...p, id_resolucao: resolucao.id_resolucao })) });
 
-  await prisma.parametro.createMany({
-    data: PARAMETROS.map((p) => ({ ...p, id_resolucao: resolucao.id_resolucao })),
-  });
-
-  /* Docentes + seus registros na categoria AUTOR. */
+  /* Docentes (e seus registros de autor) */
   const docentes = {};
-  const autores = {};
-  for (const d of DOCENTES) {
-    const docente = await prisma.docente.create({
+  for (const d of demo.DOCENTES) {
+    docentes[d.chave] = await prisma.docente.create({
       data: {
         matricula: d.matricula,
         nome: d.nome,
         email: d.email,
-        vinculo: d.vinculo,
         departamento: d.departamento,
-        data_vinculo: d.vinculo ? new Date("2018-03-01") : null,
-        data_ultima_atualizacao: new Date("2026-09-11"),
-        autor: {
-          create: {
-            tipo: "DOCENTE",
-            nome_citacao: d.citacao,
-            nomes_citacao: { create: [{ nome: d.citacao, nome_normalizado: normalizar(d.citacao) }] },
-          },
-        },
+        vinculo: d.vinculo,
+        data_vinculo: d.data_vinculo ? new Date(d.data_vinculo) : null,
+        id_lattes: d.id_lattes,
+        url_lattes: `http://lattes.cnpq.br/${d.id_lattes}`,
+        autor: criarAutor("DOCENTE", d.nome, d.citacao),
       },
       include: { autor: true },
     });
-    docentes[d.chave] = docente;
-    autores[d.chave] = docente.autor;
   }
 
-  /* Discentes (Orienta) e uma coorientação por docente colaborador e outra por membro externo. */
-  const disc1 = await prisma.discente.create({
-    data: { matricula: "PPGI2024001", nome: "Lucas Andrade", ano_ingresso: 2024, id_orientador: docentes.bruno.id_docente },
-  });
-  await prisma.discente.create({
-    data: { matricula: "PPGI2025002", nome: "Marina Costa", ano_ingresso: 2025, id_orientador: docentes.ana.id_docente },
-  });
-  const disc3 = await prisma.discente.create({
-    data: { matricula: "PPGI2025003", nome: "Rafael Tenório", ano_ingresso: 2025, id_orientador: docentes.fernanda.id_docente },
-  });
-  const externo = await prisma.externo.create({ data: { nome: "Paulo Henrique Lins", inst_origem: "UFPE" } });
-
-  await prisma.coorientacao.createMany({
-    data: [
-      { id_discente: disc1.id_discente, id_docente: docentes.gustavo.id_docente },
-      { id_discente: disc3.id_discente, id_externo: externo.id_externo },
-    ],
-  });
-
-  /* Veículos e Qualis (entidade fraca). */
-  const veiculos = {};
-  for (const v of VEICULOS) {
-    veiculos[v.chave] = await prisma.veiculo.create({
+  /* Externos, discentes, orientações e coorientações */
+  const externos = {};
+  for (const x of demo.EXTERNOS) {
+    externos[x.chave] = await prisma.externo.create({ data: { nome: x.nome, inst_origem: x.inst_origem, autor: criarAutor("EXTERNO", x.nome) }, include: { autor: true } });
+  }
+  const discentes = {};
+  for (const d of demo.DISCENTES) {
+    discentes[d.chave] = await prisma.discente.create({
       data: {
-        nome: v.nome,
-        issn_sigla: v.issn_sigla,
-        tipo: v.tipo,
-        estratos: {
-          create: {
-            ano_base: ANO_BASE_QUALIS,
-            area_de_atuacao: AREA,
-            estrato: v.estrato,
-            pontuacao: QUALIS_POINTS[v.estrato],
-            fonte: v.tipo === "CONFERENCIA" ? "EVENTOS" : "CAPES",
-          },
-        },
+        matricula: d.matricula,
+        nome: d.nome,
+        ano_ingresso: d.ano_ingresso,
+        id_orientador: docentes[d.orientador].id_docente,
+        data_conclusao: d.data_conclusao ? new Date(d.data_conclusao) : null,
+        autor: criarAutor("DISCENTE", d.nome),
       },
+      include: { autor: true },
+    });
+    if (d.coorientador) {
+      await prisma.coorientacao.create({
+        data: d.coorientador.docente
+          ? { id_discente: discentes[d.chave].id_discente, id_docente: docentes[d.coorientador.docente].id_docente }
+          : { id_discente: discentes[d.chave].id_discente, id_externo: externos[d.coorientador.externo].id_externo },
+      });
+    }
+  }
+
+  /* Disciplinas e turmas (o nome com "Estudo Dirigido" marca a disciplina, como a API faz) */
+  const disciplinas = {};
+  for (const x of demo.DISCIPLINAS) {
+    disciplinas[x.codigo] = await prisma.disciplina.create({
+      data: { ...x, estudo_dirigido: normalizarTexto(x.nome).includes("estudo dirigido") },
+    });
+  }
+  for (const t of demo.TURMAS) {
+    await prisma.turma.create({
+      data: { id_disciplina: disciplinas[t.disciplina].id_disciplina, id_docente: docentes[t.docente].id_docente, ano: t.ano, semestre: t.semestre },
     });
   }
 
-  /* Publicações e autorias (Escreve, com ordem_autoria). */
-  const publicacoes = [];
-  for (const p of PUBLICACOES) {
+  /* Tabelas Qualis, pela carga real (fica no histórico da tela Bases Qualis) */
+  const qualis = criarServicoQualis({ prisma });
+  await qualis.carregar({ buffer: demo.csvCapes(), nomeArquivo: "qualis-capes-2017-2020.csv", fonte: "CAPES", anoBase: 2020, idUsuario: coordenacao.id_usuario });
+  await qualis.carregar({ buffer: demo.csvEventos(), nomeArquivo: "qualis-eventos-computacao.csv", fonte: "EVENTOS", anoBase: demo.A, idUsuario: coordenacao.id_usuario });
+
+  /* Produção pelo CSV do QLattes (roda o Fuzzy Match no fim de cada importação) */
+  const importacao = criarServicoImportacao({ prisma });
+  for (const chave of ["ana", "bruno", "fernanda"]) {
+    await importacao.importar({ buffer: demo.csvQLattes(chave), nomeArquivo: `${chave}.csv`, idDocente: docentes[chave].id_docente, idUsuario: coordenacao.id_usuario });
+  }
+
+  /* Eventos e coautores discentes: publicação manual (o CSV do QLattes não traz) */
+  const autorDe = (chave) => (docentes[chave] || discentes[chave]).autor.id_autor;
+  const fuzzy = criarServicoFuzzy({ prisma });
+  for (const p of demo.PUBLICACOES_MANUAIS) {
+    const veiculo = await prisma.veiculo.findUnique({ where: { tipo_issn_sigla: { tipo: "CONFERENCIA", issn_sigla: p.evento } } });
     const pub = await prisma.publicacao.create({
       data: {
         titulo: p.titulo,
-        titulo_normalizado: normalizar(p.titulo),
+        titulo_normalizado: normalizarTexto(p.titulo),
         ano_publicacao: p.ano,
-        correspondencia: p.correspondencia ?? null,
-        id_veiculo: veiculos[p.veiculo].id_veiculo,
-        autorias: {
-          create: p.autores.map((chave, i) => ({ id_autor: autores[chave].id_autor, ordem_autoria: i + 1 })),
-        },
+        id_veiculo: veiculo.id_veiculo,
+        autorias: { create: p.autores.map((chave, i) => ({ id_autor: autorDe(chave), ordem_autoria: i + 1 })) },
       },
     });
-    publicacoes.push({ ...p, id_publicacao: pub.id_publicacao });
+    await fuzzy.processar([pub.id_publicacao]);
   }
 
-  /* Recredenciamento do Bruno: publicações do período, com a pontuação dividida entre coautores do PPGI. */
-  const doPpgi = (chave) => DOCENTES.find((d) => d.chave === chave).vinculo !== null;
-  const consideradas = publicacoes.filter((p) => p.autores.includes("bruno") && PERIODO.includes(p.ano));
-  const itens = consideradas.map((p) => {
-    const estrato = VEICULOS.find((v) => v.chave === p.veiculo).estrato;
-    const coautoresPpgi = p.autores.filter(doPpgi).length;
-    const pontos = Math.round((QUALIS_POINTS[estrato] / coautoresPpgi) * 10000) / 10000;
-    return { id_publicacao: p.id_publicacao, considerada: true, pontos_atribuidos: pontos };
+  /* Processos avaliativos, com o cálculo gravado pelo motor */
+  const calculo = criarServicoCalculo({ prisma });
+  const ana = await prisma.avaliacao.create({
+    data: { tipo: "RECREDENCIAMENTO", data_solicitacao: new Date(`${demo.ANO}-08-20`), id_docente: docentes.ana.id_docente, id_resolucao: resolucao.id_resolucao },
   });
-  const total = itens.reduce((s, i) => s + i.pontos_atribuidos, 0);
-
-  await prisma.avaliacao.create({
-    data: {
-      tipo: "RECREDENCIAMENTO",
-      data_solicitacao: new Date("2026-09-15"),
-      status: "EM_ANDAMENTO",
-      pontuacao_pesquisa: Math.round(total * 10000) / 10000,
-      id_docente: docentes.bruno.id_docente,
-      id_resolucao: resolucao.id_resolucao,
-      publicacoes: { create: itens },
-    },
+  await calculo.recalcularAvaliacao(ana.id_processo);
+  await prisma.avaliacao.update({
+    where: { id_processo: ana.id_processo },
+    data: { status: "DEFERIDO", valido_ate: new Date(`${demo.ANO + 2}-08-31`), status_relatorio: "ENVIADO", data_envio_relatorio: new Date(`${demo.ANO}-09-15T10:00:00Z`) },
   });
 
-  /* Ana: recredenciamento já deferido, com relatório enviado. */
-  await prisma.avaliacao.create({
-    data: {
-      tipo: "RECREDENCIAMENTO",
-      data_solicitacao: new Date("2026-08-20"),
-      status: "DEFERIDO",
-      valido_ate: new Date("2028-01-31"),
-      status_relatorio: "ENVIADO",
-      data_envio_relatorio: new Date("2026-09-15T10:00:00Z"),
-      cumpriu_docencia: true,
-      cumpriu_orientacao: true,
-      id_docente: docentes.ana.id_docente,
-      id_resolucao: resolucao.id_resolucao,
-    },
+  const bruno = await prisma.avaliacao.create({
+    data: { tipo: "RECREDENCIAMENTO", data_solicitacao: new Date(`${demo.ANO}-09-15`), id_docente: docentes.bruno.id_docente, id_resolucao: resolucao.id_resolucao },
   });
+  await calculo.recalcularAvaliacao(bruno.id_processo);
 
-  console.log(`Seed concluído: ${DOCENTES.length} docentes, ${PUBLICACOES.length} publicações, 2 avaliações, ${PARAMETROS.length} parâmetros.`);
+  const [publicacoes, pendentes, mescladas] = await Promise.all([
+    prisma.publicacao.count({ where: { id_mesclada_em: null } }),
+    prisma.correspondencia.count({ where: { decisao: "PENDENTE" } }),
+    prisma.correspondencia.count({ where: { decisao: "AUTOMATICA" } }),
+  ]);
+  console.log(
+    `Seed de demonstração concluído: ${demo.DOCENTES.length} docentes, ${demo.DISCENTES.length} discentes, ${publicacoes} publicações, ` +
+      `${mescladas} coautoria(s) juntada(s) pelo Fuzzy Match, ${pendentes} para revisar, 2 processos.`,
+  );
 }
 
 main()

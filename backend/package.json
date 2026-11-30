@@ -16,7 +16,8 @@
     "db:studio": "prisma studio",
     "test:integracao": "node scripts/testar-integracao.js",
     "preparar": "node scripts/preparar-banco.js",
-    "criar-usuario": "node scripts/criar-usuario.js"
+    "criar-usuario": "node scripts/criar-usuario.js",
+    "demo:arquivos": "node scripts/gerar-arquivos-demo.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
