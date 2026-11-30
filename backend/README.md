@@ -19,6 +19,7 @@ cp .env.example .env          # ajuste DATABASE_URL se não usar o Docker
 npm run db:up                 # sobe o PostgreSQL pelo Docker (opcional)
 npx prisma migrate dev        # aplica as migrações (init + ajustes manuais)
 npx prisma db seed            # dados de demonstração (APAGA o que houver no banco)
+npm run demo:arquivos         # CSV/ZIP do QLattes e base PUC-RS de exemplo em ../demo
 # ou, para uso real (sem dados fictícios):
 npm run preparar              # Resolução nº 1/2025 e parâmetros
 npm run criar-usuario -- --email voce@ic.ufal.br --nome "Seu Nome" --perfil COORDENACAO
@@ -266,9 +267,11 @@ backend/
 ├── scripts/testar-integracao.js              migra o banco de teste e roda test/integracao
 ├── scripts/preparar-banco.js                 npm run preparar: resolução e parâmetros num banco novo
 ├── scripts/criar-usuario.js                  npm run criar-usuario: cria usuário ou redefine senha
+├── scripts/gerar-arquivos-demo.js            npm run demo:arquivos: arquivos da apresentação em ../demo
 ├── prisma/
 │   ├── schema.prisma                         esquema (modelo do Prisma)
-│   ├── seed.js                               dados de demonstração
+│   ├── seed.js                               dados de demonstração (usa os serviços reais)
+│   ├── demo-dados.js                         cenário fictício do seed e da pasta demo/
 │   └── migrations/
 │       ├── 20261111120000_init/              gerada pelo Prisma
 │       ├── 20261111120500_ajustes_manuais/   CHECKs, gatilhos, índices parciais e view

@@ -141,6 +141,8 @@ npm run criar-usuario -- --email secretaria.ppgi@ic.ufal.br --nome "Secretaria d
 > **Só para demonstração:** `npx prisma db seed` cria docentes e publicações fictícios e os usuários
 > `secretaria@ic.ufal.br` / `coordenacao@ic.ufal.br` com senha `ppgi2026`. **Não use em produção**: o
 > seed apaga os dados existentes.
+> O roteiro da demonstração está em [ROTEIRO-DEMO.md](ROTEIRO-DEMO.md); os arquivos de exemplo ficam em `demo/`
+> (gerados por `npm run demo:arquivos`).
 
 ### 3.5 Ligar a plataforma
 

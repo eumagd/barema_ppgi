@@ -230,6 +230,7 @@ npm start                         # http://localhost:3000
 
 > [!TIP]
 > Para uma **demonstração** com dados fictícios, use `npx prisma db seed` no lugar de `preparar` e `criar-usuario` (o seed apaga o que houver no banco). Usuários: `secretaria@ic.ufal.br` e `coordenacao@ic.ufal.br`, senha `ppgi2026`.
+> O passo a passo da apresentação (cenário, arquivos da pasta [`demo/`](demo) e o que mostrar em cada tela) está em [ROTEIRO-DEMO.md](ROTEIRO-DEMO.md).
 
 ---
 
