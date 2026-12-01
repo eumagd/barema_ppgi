@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apresentação — Plataforma de Baremas PPGI</title>
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Identidade da plataforma (frontend/assets/css/app.css) */
+:root {
+  --azul: #04469F;
+  --azul-esc: #03367C;
+  --azul-claro: #8AB4F8;
+  --soft: #BFCFE6;
+  --tint: #EEF2FA;
+  --page: #F6F8FC;
+  --amarelo: #FFDE59;
+  --ink: #0B1220;
+  --muted: #4A5A75;
+  --navy: #0B1220;
+  --navy-2: #121B2E;
+  --navy-3: #1A263E;
+  --linha-esc: #2E3E5C;
+  --sans: "Archivo", Arial, sans-serif;
+  --mono: "Space Mono", "Courier New", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--navy); overflow: hidden; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* Palco 1920×1080 escalado para caber na janela */
+#palco {
+  position: absolute; left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform-origin: center center;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.slide {
+  position: absolute; inset: 0;
+  padding: 120px 140px 150px;
+  display: flex; flex-direction: column;
+  background: var(--page);
+  visibility: hidden; opacity: 0;
+}
+.slide.ativo { visibility: visible; opacity: 1; }
+.slide.escuro { background: var(--navy); color: #E8EEF8; }
+.slide.azul { background: var(--azul); color: #fff; }
+.slide.amarelo { background: var(--amarelo); color: var(--ink); }
+
+/* Grade sutil de fundo, como papel milimetrado */
+.slide.grade::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(4,70,159,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(4,70,159,.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.slide.escuro.grade::before {
+  background-image:
+    linear-gradient(rgba(138,180,248,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(138,180,248,.07) 1px, transparent 1px);
+}
+
+/* Entrada escalonada dos elementos (.a) */
+.a { opacity: 0; transform: translateY(34px); }
+.slide.ativo .a {
+  animation: sobe .7s cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: calc(.35s + var(--i, 0) * 90ms);
+}
+.slide.ativo .a.esq { animation-name: entraEsq; }
+.slide.ativo .a.zoom { animation-name: zoom; }
+@keyframes sobe { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+@keyframes entraEsq { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes zoom { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+
+/* Cortina amarela entre slides */
+#cortina {
+  position: absolute; inset: 0; z-index: 50; pointer-events: none;
+  display: flex; transform: translateX(-102%);
+}
+#cortina .faixa-a { flex: 1; background: var(--amarelo); }
+#cortina .faixa-b { width: 28px; background: var(--azul); }
+#cortina.passando { animation: cortina .8s cubic-bezier(.77,0,.18,1) both; }
+#cortina.voltando { animation: cortinaVolta .8s cubic-bezier(.77,0,.18,1) both; flex-direction: row-reverse; }
+@keyframes cortina { 0% { transform: translateX(-102%); } 45%, 55% { transform: translateX(0); } 100% { transform: translateX(102%); } }
+@keyframes cortinaVolta { 0% { transform: translateX(102%); } 45%, 55% { transform: translateX(0); } 100% { transform: translateX(-102%); } }
+
+/* Peças comuns */
+.topo { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 56px; position: relative; }
+.olho {
+  display: flex; align-items: center; gap: 16px;
+  font-family: var(--mono); font-size: 24px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--azul);
+}
+.escuro .olho, .azul .olho { color: var(--amarelo); }
+.marcador { width: 18px; height: 18px; background: var(--amarelo); border: 3px solid var(--azul); flex: none; }
+.escuro .marcador { border-color: var(--amarelo); }
+h1, h2 { font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
+h2 { font-size: 84px; color: var(--azul); margin-top: 18px; }
+.escuro h2 { color: #fff; }
+.fala {
+  font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; background: var(--amarelo); color: var(--ink);
+  padding: 10px 18px; border: 3px solid var(--ink); white-space: nowrap;
+}
+.rodape {
+  position: absolute; left: 140px; right: 140px; bottom: 56px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--mono); font-size: 22px; color: var(--muted);
+}
+.escuro .rodape, .azul .rodape { color: #9FB0C8; }
+.amarelo .rodape { color: #4a4220; }
+.rodape .logo { display: flex; align-items: center; gap: 14px; }
+.rodape img { height: 40px; }
+.lead { font-size: 34px; line-height: 1.45; color: var(--muted); max-width: 1400px; }
+.escuro .lead { color: #BFCCE0; }
+.destaque { background: linear-gradient(transparent 58%, var(--amarelo) 58%); padding: 0 6px; }
+.escuro .destaque { background: none; color: var(--amarelo); padding: 0; }
+
+.cartao {
+  background: #fff; border: 2px solid var(--soft); border-left: 10px solid var(--amarelo);
+  padding: 34px 36px; box-shadow: 0 18px 40px -24px rgba(4,70,159,.35);
+}
+.cartao h3 { font-size: 36px; font-weight: 800; color: var(--azul); line-height: 1.15; }
+.cartao p { font-size: 26px; line-height: 1.45; color: var(--muted); margin-top: 12px; }
+.num { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--azul); opacity: .6; }
+.escuro .cartao { background: var(--navy-2); border-color: var(--linha-esc); border-left-color: var(--amarelo); box-shadow: none; }
+.escuro .cartao h3 { color: #fff; }
+.escuro .cartao p { color: #B4C2D8; }
+.escuro .num { color: var(--amarelo); opacity: 1; }
+
+.chip {
+  display: inline-block; font-family: var(--mono); font-size: 22px; font-weight: 700;
+  border: 2px solid var(--azul); color: var(--azul); background: var(--tint);
+  padding: 6px 14px; margin: 0 10px 12px 0;
+}
+.escuro .chip { border-color: var(--azul-claro); color: var(--azul-claro); background: transparent; }
+
+/* ---------- Capa ---------- */
+.capa { justify-content: center; }
+.capa .logo-grande { position: absolute; top: 110px; left: 140px; height: 110px; }
+.capa h1 { font-size: 150px; color: #fff; max-width: 1500px; }
+.capa h1 .amar { color: var(--amarelo); }
+.capa .sub { font-size: 40px; color: #BFCCE0; margin-top: 36px; max-width: 1300px; line-height: 1.35; }
+.capa .faixa { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; background: var(--amarelo); }
+.capa .equipe { position: absolute; left: 140px; right: 140px; bottom: 96px; display: flex; gap: 64px; align-items: flex-end; }
+.capa .equipe div { font-size: 30px; color: #fff; font-weight: 600; }
+.capa .equipe span { display: block; font-family: var(--mono); font-size: 22px; color: var(--amarelo); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; font-weight: 700; }
+.capa .data { margin-left: auto; text-align: right; }
+.quadrados { position: absolute; right: 170px; top: 150px; display: grid; grid-template-columns: repeat(4, 56px); gap: 14px; }
+.quadrados i { width: 56px; height: 56px; border: 3px solid var(--azul-claro); opacity: .35; }
+.quadrados i.y { background: var(--amarelo); border-color: var(--amarelo); opacity: 1; }
+.dica { position: absolute; right: 170px; bottom: 30px; font-family: var(--mono); font-size: 18px; color: #6F82A3; }
+
+/* ---------- Problema ---------- */
+.passos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 20px; }
+.passo { position: relative; border: 2px solid var(--soft); background: #fff; padding: 36px 30px 40px 52px; min-height: 330px; }
+.passo + .passo { border-left: none; }
+/* cada cartão por cima do seguinte, para o losango aparecer inteiro */
+.passo:nth-child(1) { z-index: 5; } .passo:nth-child(2) { z-index: 4; } .passo:nth-child(3) { z-index: 3; } .passo:nth-child(4) { z-index: 2; } .passo:nth-child(5) { z-index: 1; }
+.passo .n { font-family: var(--mono); font-size: 64px; font-weight: 700; color: var(--soft); line-height: 1; }
+.passo h3 { font-size: 34px; font-weight: 800; color: var(--azul); margin-top: 26px; line-height: 1.15; }
+.passo p { font-size: 24px; color: var(--muted); margin-top: 12px; line-height: 1.4; }
+.passo .seta { position: absolute; right: -24px; top: 50%; width: 44px; height: 44px; margin-top: -22px; background: var(--amarelo); border: 3px solid var(--azul); transform: rotate(45deg); z-index: 2; }
+.passo:last-child .seta { display: none; }
+.planilha {
+  margin-top: 56px; display: flex; align-items: center; gap: 28px;
+  font-size: 40px; font-weight: 700; color: var(--ink);
+}
+.planilha .x { font-family: var(--mono); font-size: 30px; background: #B3261E; color: #fff; padding: 8px 16px; }
+
+/* ---------- Objetivo ---------- */
+.frase { font-size: 128px; font-weight: 900; letter-spacing: -.03em; line-height: 1; color: #fff; margin-top: 10px; }
+.frase .amar { color: var(--amarelo); }
+.pilares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: auto; }
+
+/* ---------- Funcionalidades ---------- */
+.grade-func { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.grade-func .cartao { padding: 30px 34px; }
+.grade-func .cartao h3 { font-size: 34px; margin-top: 10px; }
+.grade-func .cartao p { font-size: 25px; }
+
+/* ---------- Fluxo ---------- */
+.fluxo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px 70px; margin-top: 20px; }
+.etapa { position: relative; background: #fff; border: 3px solid var(--azul); padding: 30px 30px 34px; min-height: 200px; }
+.etapa .num { opacity: 1; }
+.etapa h3 { font-size: 36px; font-weight: 800; color: var(--azul); margin-top: 10px; }
+.etapa p { font-size: 24px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+.etapa.chave { background: var(--amarelo); border-color: var(--ink); }
+.etapa.chave h3, .etapa.chave .num { color: var(--ink); }
+.etapa.chave p { color: #3d3720; }
+.etapa .lig { position: absolute; right: -60px; top: 50%; width: 50px; height: 4px; background: var(--azul); }
+.etapa .lig::after { content: ""; position: absolute; right: -2px; top: -9px; border: 11px solid transparent; border-left: 16px solid var(--azul); border-right: 0; }
+.etapa.fim-linha .lig { display: none; }
+
+/* ---------- Demo ---------- */
+.demo-titulo { font-size: 168px; font-weight: 900; letter-spacing: -.04em; line-height: .9; }
+.url { display: inline-block; font-family: var(--mono); font-size: 44px; font-weight: 700; background: var(--ink); color: var(--amarelo); padding: 14px 26px; margin-top: 36px; }
+.roteiro { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 60px; margin-top: auto; }
+.roteiro div { display: flex; gap: 22px; align-items: baseline; font-size: 32px; font-weight: 600; border-top: 3px solid var(--ink); padding-top: 16px; }
+.roteiro b { font-family: var(--mono); font-size: 26px; }
+.ao-vivo { position: absolute; right: 140px; top: 120px; display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-weight: 700; font-size: 26px; letter-spacing: .12em; }
+.ao-vivo i { width: 22px; height: 22px; background: #B3261E; border-radius: 50%; animation: pulsa 1.6s ease-in-out infinite; }
+@keyframes pulsa { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ---------- Tecnologias ---------- */
+.stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.camada { background: var(--navy-2); border: 2px solid var(--linha-esc); border-top: 10px solid var(--amarelo); padding: 30px 28px 20px; }
+.camada h3 { font-size: 36px; font-weight: 800; color: #fff; }
+.camada .papel { font-size: 23px; color: #9FB0C8; margin: 8px 0 22px; line-height: 1.35; min-height: 62px; }
+.numeros { display: flex; gap: 0; margin-top: auto; border: 2px solid var(--linha-esc); }
+.numeros div { flex: 1; padding: 26px 34px; }
+.numeros div + div { border-left: 2px solid var(--linha-esc); }
+.numeros strong { display: block; font-size: 76px; font-weight: 900; color: var(--amarelo); line-height: 1; letter-spacing: -.02em; }
+.numeros span { font-size: 25px; color: #BFCCE0; }
+
+/* ---------- Arquitetura ---------- */
+.arq { display: flex; align-items: stretch; gap: 0; margin-top: 24px; }
+.bloco { flex: 1; background: #fff; border: 3px solid var(--azul); padding: 30px 28px; display: flex; flex-direction: column; }
+.bloco h3 { font-size: 34px; font-weight: 800; color: var(--azul); margin-top: 8px; }
+.bloco p { font-size: 24px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+.bloco.forte { background: var(--azul); }
+.bloco.forte h3, .bloco.forte p, .bloco.forte .num { color: #fff; opacity: 1; }
+.bloco.bd { background: var(--amarelo); border-color: var(--ink); }
+.bloco.bd h3, .bloco.bd .num { color: var(--ink); opacity: 1; }
+.bloco.bd p { color: #3d3720; }
+.ponte { width: 74px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; font-family: var(--mono); font-size: 18px; color: var(--azul); font-weight: 700; }
+.ponte i { display: block; width: 100%; height: 4px; background: var(--azul); position: relative; }
+.ponte i::after { content: ""; position: absolute; right: -2px; top: -9px; border: 11px solid transparent; border-left: 16px solid var(--azul); border-right: 0; }
+.externos { display: flex; gap: 24px; margin-top: 46px; align-items: center; }
+.externos .rot { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-right: 8px; }
+.externos .ext { border: 2px dashed var(--azul); padding: 14px 22px; font-size: 26px; font-weight: 700; color: var(--azul); background: var(--tint); }
+
+/* ---------- Não implementado ---------- */
+.limites { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; border-top: 3px solid var(--azul); }
+.limite { display: flex; gap: 26px; padding: 26px 10px 26px 0; border-bottom: 2px solid var(--soft); }
+.limite:nth-child(odd) { padding-right: 50px; }
+.limite:nth-child(even) { padding-left: 40px; border-left: 2px solid var(--soft); }
+.limite .tag { font-family: var(--mono); font-size: 20px; font-weight: 700; padding: 6px 12px; height: fit-content; white-space: nowrap; border: 2px solid var(--azul); color: var(--azul); }
+.limite .tag.ag { background: var(--amarelo); border-color: var(--ink); color: var(--ink); }
+.limite h3 { font-size: 32px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.limite p { font-size: 24px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+
+/* ---------- Código e deploy ---------- */
+.dois { display: grid; grid-template-columns: 1fr 1.15fr; gap: 60px; flex: 1; }
+.repo { background: var(--navy-2); border: 2px solid var(--linha-esc); padding: 36px 40px; font-family: var(--mono); color: #D6E0F0; }
+.repo .url-repo { font-size: 30px; font-weight: 700; color: var(--amarelo); }
+.repo pre { font-family: var(--mono); font-size: 25px; line-height: 1.65; margin-top: 24px; color: #BFCCE0; white-space: pre; }
+.repo pre b { color: #fff; }
+.repo pre em { color: #7F93B5; font-style: normal; }
+.passos-deploy { display: flex; flex-direction: column; gap: 0; }
+.pd { display: flex; gap: 28px; position: relative; padding-bottom: 26px; }
+.pd .bola { flex: none; width: 58px; height: 58px; background: var(--amarelo); color: var(--ink); font-family: var(--mono); font-weight: 700; font-size: 28px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.pd::before { content: ""; position: absolute; left: 27px; top: 58px; bottom: 0; width: 4px; background: var(--linha-esc); }
+.pd:last-child::before { display: none; }
+.pd h3 { font-size: 32px; font-weight: 800; color: #fff; margin-top: 8px; }
+.pd p { font-size: 24px; color: #9FB0C8; margin-top: 6px; line-height: 1.4; }
+.pd code { font-family: var(--mono); color: var(--azul-claro); font-size: 22px; }
+
+/* ---------- Encerramento ---------- */
+.fim { justify-content: center; align-items: flex-start; }
+.fim h1 { font-size: 220px; font-weight: 900; color: var(--amarelo); letter-spacing: -.04em; line-height: .9; }
+.fim .sub { font-size: 56px; color: #fff; font-weight: 700; margin-top: 30px; }
+.fim .equipe-fim { margin-top: 80px; display: flex; gap: 70px; font-size: 32px; color: #BFCCE0; }
+.fim .equipe-fim b { color: #fff; display: block; font-size: 36px; }
+
+/* Barra de progresso e contador */
+#progresso { position: absolute; left: 0; bottom: 0; height: 10px; background: var(--amarelo); z-index: 40; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+#contador { position: absolute; right: 140px; bottom: 56px; z-index: 40; font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--muted); }
+#palco.no-escuro #contador { color: #9FB0C8; }
+#palco.no-amarelo #contador { color: #4a4220; }
+
+@media (prefers-reduced-motion: reduce) {
+  .a, .slide.ativo .a { animation: none !important; opacity: 1; transform: none; }
+  #cortina { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="palco">
+
+  <!-- 1. Capa -->
+  <section class="slide escuro grade capa" data-tema="escuro">
+    <img class="logo-grande a" src="assets/img/logo-ppgi-dark.png" alt="PPGI">
+    <div class="faixa"></div>
+    <div class="quadrados a zoom"><i></i><i></i><i class="y"></i><i></i><i></i><i class="y"></i><i></i><i></i><i></i><i></i><i></i><i class="y"></i></div>
+    <div class="olho a"><span class="marcador"></span>Programação 3 · UFAL</div>
+    <h1 class="a" style="margin-top:28px">Plataforma de <span class="amar">Baremas</span> do PPGI</h1>
+    <p class="sub a">Credenciamento e recredenciamento de docentes, do currículo Lattes ao parecer, conforme a Resolução nº 1/2025.</p>
+    <div class="equipe">
+      <div class="a"><span>Equipe</span>Anna Beatriz Bernardo</div>
+      <div class="a">Magdiel Santos</div>
+      <div class="a">Mariana Lessa</div>
+      <div class="data a"><span>Orientação</span>Prof. Dr. Ranilson Paiva</div>
+    </div>
+    <p class="dica">← → para navegar · F para tela cheia</p>
+  </section>
+
+  <!-- 2. Problema -->
+  <section class="slide grade" data-tema="claro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>O problema</div>
+      <h2 class="a">Hoje, tudo é feito à mão</h2></div>
+    </div>
+    <div class="passos">
+      <div class="passo a"><div class="n">01</div><h3>Abrir o Lattes</h3><p>de cada professor, um por um</p><i class="seta"></i></div>
+      <div class="passo a"><div class="n">02</div><h3>Classificar no Qualis</h3><p>procurar o estrato de cada artigo</p><i class="seta"></i></div>
+      <div class="passo a"><div class="n">03</div><h3>Achar coautorias</h3><p>entre docentes do programa</p><i class="seta"></i></div>
+      <div class="passo a"><div class="n">04</div><h3>Dividir os pontos</h3><p>entre os coautores do PPGI</p><i class="seta"></i></div>
+      <div class="passo a"><div class="n">05</div><h3>Conferir mínimos</h3><p>da Resolução nº 1/2025</p></div>
+    </div>
+    <div class="planilha a"><span class="x">PLANILHA</span> Demorado e fácil de errar.</div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 3. Objetivo -->
+  <section class="slide escuro grade" data-tema="escuro">
+    <div class="topo">
+      <div class="olho a esq"><span class="marcador"></span>Objetivo</div>
+    </div>
+    <p class="frase a">Do currículo<br>ao <span class="amar">parecer</span>.</p>
+    <p class="lead a" style="margin-top:34px">Automatizar o caminho inteiro, aproveitando o que o programa já usa.</p>
+    <div class="pilares">
+      <div class="cartao a"><div class="num">01</div><h3>Fiel à resolução</h3><p>Pesos, mínimos e exceções da Resolução nº 1/2025.</p></div>
+      <div class="cartao a"><div class="num">02</div><h3>Rastreável</h3><p>Cada decisão fica registrada, com histórico.</p></div>
+      <div class="cartao a"><div class="num">03</div><h3>Integrado</h3><p>Usa a extensão QLattes, que o PPGI já conhece.</p></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi-dark.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 4. Funcionalidades -->
+  <section class="slide grade" data-tema="claro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Funcionalidades</div>
+      <h2 class="a">O que o sistema faz</h2></div>
+    </div>
+    <div class="grade-func">
+      <div class="cartao a"><div class="num">01 · FICHA</div><h3>Ficha do docente</h3><p>Dados pessoais, vínculo com o PPGI e publicações numa página só.</p></div>
+      <div class="cartao a"><div class="num">02 · QLATTES</div><h3>Importação do QLattes</h3><p>CSV de um docente ou .zip de vários, sem digitar artigo por artigo.</p></div>
+      <div class="cartao a"><div class="num">03 · QUALIS</div><h3>Qualis automático</h3><p>Periódicos pelo ISSN e eventos pela sigla.</p></div>
+      <div class="cartao a"><div class="num">04 · FUZZY</div><h3>Fuzzy Match</h3><p>Acha o mesmo artigo em currículos diferentes e divide os pontos.</p></div>
+      <div class="cartao a"><div class="num">05 · MOTOR</div><h3>Motor da resolução</h3><p>Calcula sempre do mesmo jeito; parâmetros editáveis pela coordenação.</p></div>
+      <div class="cartao a"><div class="num">06 · PROCESSO</div><h3>Processo e parecer</h3><p>Abertura, decisão da coordenação e parecer por e-mail.</p></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 5. Fluxo -->
+  <section class="slide grade" data-tema="claro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Fluxo de uso</div>
+      <h2 class="a">Oito passos, uma plataforma</h2></div>
+    </div>
+    <div class="fluxo">
+      <div class="etapa a"><div class="num">01</div><h3>Bases Qualis</h3><p>CAPES, PUC-RS, Scopus, Eventos</p><i class="lig"></i></div>
+      <div class="etapa a"><div class="num">02</div><h3>Cadastros</h3><p>docentes, discentes, turmas</p><i class="lig"></i></div>
+      <div class="etapa a"><div class="num">03</div><h3>Produção</h3><p>QLattes, OpenAlex, manual</p><i class="lig"></i></div>
+      <div class="etapa a chave fim-linha"><div class="num">04</div><h3>Fuzzy Match</h3><p>junta automático acima de 92%</p><i class="lig"></i></div>
+      <div class="etapa a chave"><div class="num">05</div><h3>Revisão</h3><p>decisão humana entre 80 e 92%</p><i class="lig"></i></div>
+      <div class="etapa a"><div class="num">06</div><h3>Processo</h3><p>cálculo e requisitos</p><i class="lig"></i></div>
+      <div class="etapa a"><div class="num">07</div><h3>Coordenação</h3><p>defere ou indefere</p><i class="lig"></i></div>
+      <div class="etapa a fim-linha"><div class="num">08</div><h3>Parecer</h3><p>enviado por e-mail</p></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 6. Demonstração -->
+  <section class="slide amarelo" data-tema="amarelo">
+    <div class="ao-vivo a"><i></i>AO VIVO</div>
+    <div class="olho a esq" style="color:var(--ink)"><span class="marcador" style="background:var(--ink);border-color:var(--ink)"></span>Demonstração</div>
+    <p class="demo-titulo a" style="margin-top:30px">Vamos ao<br>sistema.</p>
+    <div><span class="url a zoom">localhost:3000</span></div>
+    <div class="roteiro">
+      <div class="a"><b>01</b>Painel do ciclo</div>
+      <div class="a"><b>05</b>Credenciar a Carla</div>
+      <div class="a"><b>02</b>Ficha + CSV do QLattes</div>
+      <div class="a"><b>06</b>Parecer → terminal da API</div>
+      <div class="a"><b>03</b>Revisão do Fuzzy Match</div>
+      <div class="a"><b>07</b>Banco no Prisma Studio</div>
+      <div class="a"><b>04</b>Cálculo com divisão ÷3</div>
+      <div class="a"><b>→</b>back · front · banco</div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 7. Tecnologias -->
+  <section class="slide escuro grade" data-tema="escuro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Tecnologias</div>
+      <h2 class="a">Com o que construímos</h2></div>
+    </div>
+    <div class="stack">
+      <div class="camada a"><h3>Back-end</h3><p class="papel">API REST com regras e cálculo</p>
+        <span class="chip">JavaScript</span><span class="chip">Node.js</span><span class="chip">Express 5</span><span class="chip">JWT</span><span class="chip">Zod</span><span class="chip">Nodemailer</span></div>
+      <div class="camada a"><h3>Banco de dados</h3><p class="papel">Dados, gatilhos e o Fuzzy Match</p>
+        <span class="chip">PostgreSQL 16</span><span class="chip">Prisma ORM</span><span class="chip">pg_trgm</span><span class="chip">unaccent</span><span class="chip">migrações</span></div>
+      <div class="camada a"><h3>Front-end</h3><p class="papel">Telas servidas pela própria API</p>
+        <span class="chip">HTML5</span><span class="chip">CSS</span><span class="chip">Tailwind</span><span class="chip">JavaScript</span><span class="chip">tema escuro</span></div>
+      <div class="camada a"><h3>Qualidade</h3><p class="papel">Versionamento e testes automáticos</p>
+        <span class="chip">Git</span><span class="chip">GitHub</span><span class="chip">GitHub Actions</span><span class="chip">node:test</span><span class="chip">Supertest</span></div>
+    </div>
+    <div class="numeros a">
+      <div><strong>57</strong><span>testes de unidade</span></div>
+      <div><strong>51</strong><span>testes de integração com banco real</span></div>
+      <div><strong>1</strong><span>endereço: API e telas juntas</span></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi-dark.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 8. Arquitetura -->
+  <section class="slide grade" data-tema="claro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Arquitetura</div>
+      <h2 class="a">Como as peças conversam</h2></div>
+    </div>
+    <div class="arq">
+      <div class="bloco a"><div class="num">NAVEGADOR</div><h3>Front-end</h3><p>Secretaria e coordenação usam as telas.</p></div>
+      <div class="ponte a"><span>REST</span><i></i><span>JWT</span></div>
+      <div class="bloco forte a"><div class="num">EXPRESS 5</div><h3>API</h3><p>Autenticação, validação, módulos e motor da resolução.</p></div>
+      <div class="ponte a"><span>ORM</span><i></i><span>&nbsp;</span></div>
+      <div class="bloco a"><div class="num">PRISMA</div><h3>Acesso a dados</h3><p>Migrações versionadas do Modelo ER.</p></div>
+      <div class="ponte a"><span>SQL</span><i></i><span>&nbsp;</span></div>
+      <div class="bloco bd a"><div class="num">POSTGRESQL 16</div><h3>Banco</h3><p>Fuzzy Match com pg_trgm, gatilhos e CHECKs.</p></div>
+    </div>
+    <div class="externos a">
+      <span class="rot">Entradas e saídas</span>
+      <span class="ext">CSV / ZIP do QLattes</span>
+      <span class="ext">API do OpenAlex</span>
+      <span class="ext">Tabelas Qualis</span>
+      <span class="ext">E-mail (SMTP)</span>
+      <span class="ext">Excel / CSV</span>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 9. Não implementado -->
+  <section class="slide grade" data-tema="claro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Limites</div>
+      <h2 class="a">O que não foi implementado</h2></div>
+    </div>
+    <div class="limites">
+      <div class="limite a"><span class="tag">FORA</span><div><h3>Leitura automática do Lattes</h3><p>Site novo desde 24/11 e com CAPTCHA: a produção entra pelo CSV do QLattes.</p></div></div>
+      <div class="limite a"><span class="tag ag">AGUARDA</span><div><h3>Calibração do Fuzzy Match</h3><p>Depende da planilha histórica do programa; os cortes já são editáveis.</p></div></div>
+      <div class="limite a"><span class="tag">FORA</span><div><h3>Login institucional</h3><p>Hoje o acesso é por e-mail e senha da plataforma.</p></div></div>
+      <div class="limite a"><span class="tag ag">AGUARDA</span><div><h3>Planilha de transição</h3><p>A importação espera o layout oficial.</p></div></div>
+      <div class="limite a"><span class="tag ag">AGUARDA</span><div><h3>E-mail real</h3><p>Depende do servidor SMTP do IC; sem ele, o parecer sai no terminal.</p></div></div>
+      <div class="limite a"><span class="tag ag">AGUARDA</span><div><h3>Implantação na UFAL</h3><p>Roda local com dados fictícios; os reais ficam com o professor.</p></div></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 10. Código e deploy -->
+  <section class="slide escuro grade" data-tema="escuro">
+    <div class="topo">
+      <div><div class="olho a esq"><span class="marcador"></span>Código e deploy</div>
+      <h2 class="a">Do repositório ao servidor</h2></div>
+    </div>
+    <div class="dois">
+      <div class="repo a esq">
+        <div class="url-repo">github.com/eumagd/barema_ppgi</div>
+<pre><b>backend/</b>      <em>API, motor e banco</em>
+  prisma/     <em>esquema e migrações</em>
+  src/        <em>módulos por assunto</em>
+  test/       <em>unidade e integração</em>
+<b>frontend/</b>     <em>telas e scripts</em>
+<b>demo/</b>         <em>arquivos de exemplo</em>
+GUIA-INSTALACAO.md
+README.md</pre>
+      </div>
+      <div class="passos-deploy">
+        <div class="pd a"><span class="bola">1</span><div><h3>Servidor Linux do IC</h3><p>Node.js 20+ e PostgreSQL 16; um processo serve tudo.</p></div></div>
+        <div class="pd a"><span class="bola">2</span><div><h3>Clonar e configurar</h3><p><code>npm ci</code> e <code>.env</code> com banco, JWT e SMTP.</p></div></div>
+        <div class="pd a"><span class="bola">3</span><div><h3>Preparar o banco</h3><p><code>prisma migrate deploy</code> e o primeiro usuário.</p></div></div>
+        <div class="pd a"><span class="bola">4</span><div><h3>Manter no ar</h3><p>pm2 ou systemd, atrás do nginx com HTTPS.</p></div></div>
+        <div class="pd a"><span class="bola">5</span><div><h3>Backup e atualização</h3><p><code>pg_dump</code> diário; atualizar = pull, migrar, reiniciar.</p></div></div>
+      </div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi-dark.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <!-- 11. Encerramento -->
+  <section class="slide azul grade fim" data-tema="escuro">
+    <div class="olho a esq"><span class="marcador"></span>Obrigado pela atenção</div>
+    <h1 class="a" style="margin-top:24px">Dúvidas?</h1>
+    <p class="sub a">Estamos abertos a perguntas.</p>
+    <div class="equipe-fim">
+      <div class="a"><b>Anna Beatriz Bernardo</b></div>
+      <div class="a"><b>Magdiel Santos</b></div>
+      <div class="a"><b>Mariana Lessa</b></div>
+    </div>
+    <div class="rodape"><div class="logo"><img src="assets/img/logo-ppgi-dark.png" alt="">Plataforma de Baremas · PPGI/UFAL</div></div>
+  </section>
+
+  <div id="cortina"><div class="faixa-a"></div><div class="faixa-b"></div></div>
+  <div id="progresso"></div>
+  <div id="contador"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const palco = document.getElementById("palco");
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const cortina = document.getElementById("cortina");
+  const progresso = document.getElementById("progresso");
+  const contador = document.getElementById("contador");
+  const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let atual = -1;
+  let ocupado = false;
+
+  // Numera os elementos animados de cada slide para a entrada escalonada.
+  slides.forEach((s) => s.querySelectorAll(".a").forEach((el, i) => el.style.setProperty("--i", i)));
+
+  function ajustar() {
+    const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    palco.style.transform = `translate(-50%, -50%) scale(${escala})`;
+  }
+
+  function mostrar(n) {
+    slides.forEach((s, i) => s.classList.toggle("ativo", i === n));
+    const tema = slides[n].dataset.tema;
+    palco.classList.toggle("no-escuro", tema === "escuro");
+    palco.classList.toggle("no-amarelo", tema === "amarelo");
+    progresso.style.width = `${((n + 1) / slides.length) * 100}%`;
+    contador.textContent = n === 0 ? "" : `${String(n + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    history.replaceState(null, "", `#${n + 1}`);
+    atual = n;
+  }
+
+  function ir(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === atual || ocupado) return;
+    if (semMovimento || atual === -1) return mostrar(n);
+    ocupado = true;
+    const classe = n > atual ? "passando" : "voltando";
+    cortina.className = "";
+    void cortina.offsetWidth; // reinicia a animação
+    cortina.className = classe;
+    setTimeout(() => mostrar(n), 380);
+    setTimeout(() => { cortina.className = ""; ocupado = false; }, 820);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); ir(atual + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); ir(atual - 1); }
+    else if (e.key === "Home") ir(0);
+    else if (e.key === "End") ir(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    ir(e.clientX > window.innerWidth / 3 ? atual + 1 : atual - 1);
+  });
+  let toqueX = null;
+  document.addEventListener("touchstart", (e) => { toqueX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (toqueX === null) return;
+    const dx = e.changedTouches[0].clientX - toqueX;
+    if (Math.abs(dx) > 50) ir(dx < 0 ? atual + 1 : atual - 1);
+    toqueX = null;
+  });
+
+  window.addEventListener("resize", ajustar);
+  ajustar();
+  const inicial = parseInt(location.hash.slice(1), 10);
+  mostrar(Number.isFinite(inicial) ? Math.max(0, Math.min(slides.length - 1, inicial - 1)) : 0);
+})();
+</script>
+</body>
+</html>
