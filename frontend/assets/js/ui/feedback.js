@@ -66,7 +66,8 @@
     if (!modalRoot) return;
     modalRoot.remove();
     modalRoot = null;
-    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+    // preventScroll: devolver o foco não pode rolar a tela de volta para o botão que abriu o modal.
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
   }
 
   /* ---------- Toasts ---------- */

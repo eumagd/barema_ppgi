@@ -198,7 +198,8 @@
   }
 
   function statusBanner() {
-    if (state.started) {
+    const emAndamento = !isBatch() && currentTeacher() && currentTeacher().process.status === "andamento";
+    if (state.started && !emAndamento) {
       const link = !isBatch() && state.teacherId ? UI.button("Ver cálculo", { variant: "outline", href: TeacherHeader.teacherUrl("calculo", state.teacherId) }) : "";
       return `<div class="mb-5">${UI.alert({ tone: "ok", title: state.started, body: "O cálculo usa as coautorias marcadas na revisão.", actions: link })}</div>`;
     }
@@ -216,7 +217,7 @@
       const corpo = coordenacao
         ? "Confira os requisitos e as coautorias abaixo e registre a decisão da coordenação."
         : "Confira os requisitos e as coautorias. A decisão (deferir ou indeferir) é da coordenação.";
-      return `<div class="mb-5">${UI.alert({ tone: "info", title: `${t.process.label}`, body: corpo, actions: `<span class="flex flex-wrap gap-2">${acoes}</span>` })}</div>`;
+      return `<div class="mb-5">${UI.alert({ tone: state.started ? "ok" : "info", title: state.started ? `${state.started} · em andamento` : t.process.label, body: corpo, actions: `<span class="flex flex-wrap gap-2">${acoes}</span>` })}</div>`;
     }
     if (t.process.status === "credenciado" || t.process.status === "indeferido") {
       return `<div class="mb-5">${UI.alert({ tone: t.process.status === "credenciado" ? "ok" : "error", title: t.process.label, body: `O parecer pode ser gerado e enviado na aba Relatório.`, actions: UI.button("Ir para o relatório", { variant: "outline", href: TeacherHeader.teacherUrl("relatorios", t.id) }) })}</div>`;
@@ -235,12 +236,26 @@
     const t = currentTeacher();
     try {
       await UseCases.decideProcess(t.id, status, status === "DEFERIDO" ? { vinculo: t.ppgi ? undefined : decisao.vinculo, validoAte: decisao.validoAte || undefined } : {});
-      Feedback.toast({ DEFERIDO: "Processo deferido.", INDEFERIDO: "Processo indeferido.", CANCELADO: "Processo cancelado." }[status]);
+      state.started = null;
+      view.refresh();
+      const atualizado = Repository.findTeacher(t.id) || t;
+      const titulo = { DEFERIDO: "Processo deferido", INDEFERIDO: "Processo indeferido", CANCELADO: "Processo cancelado" }[status];
+      Feedback.toast(`${titulo}: ${t.name}.`);
+      const corpo = {
+        DEFERIDO: `<p>O processo de <strong>${esc(t.name)}</strong> foi <strong>deferido</strong> e registrado no sistema.</p>
+          <p class="mt-2">${esc(atualizado.process.label)}${atualizado.ppgi ? ` · vínculo <strong>PPGI ${esc(atualizado.ppgi)}</strong>` : ""}.</p>
+          <p class="mt-2">Próximo passo: gerar e enviar o parecer na aba Relatório.</p>`,
+        INDEFERIDO: `<p>O processo de <strong>${esc(t.name)}</strong> foi <strong>indeferido</strong> e registrado no sistema.</p><p class="mt-2">O parecer pode ser enviado na aba Relatório.</p>`,
+        CANCELADO: `<p>O processo de <strong>${esc(t.name)}</strong> foi <strong>cancelado</strong>. Um novo processo pode ser iniciado quando for preciso.</p>`,
+      }[status];
+      const acoes = status === "CANCELADO"
+        ? [{ text: "OK" }]
+        : [{ text: "OK", variant: "outline" }, { text: "Ir para o relatório", onClick: () => window.location.assign(TeacherHeader.teacherUrl("relatorios", t.id)) }];
+      Feedback.openModal({ title: `✓ ${titulo}`, body: corpo, actions: acoes });
     } catch (erro) {
       Feedback.toast(erro.message, "error");
+      view.refresh();
     }
-    state.started = null;
-    view.refresh();
   }
 
   function decidir(el) {
@@ -303,14 +318,41 @@
     const ids = selectedIds();
     const tipo = processType();
     const resultados = await UseCases.startProcess(ids, tipo);
-    const abertos = resultados.filter((r) => r.status === "ABERTO").length;
-    state.started = abertos
+    const abertos = resultados.filter((r) => r.status === "ABERTO");
+    state.started = abertos.length
       ? isBatch()
-        ? `${tipo} iniciado para ${Format.plural(abertos, "docente", "docentes")}`
+        ? `${tipo} iniciado para ${Format.plural(abertos.length, "docente", "docentes")}`
         : `${tipo} iniciado para ${currentTeacher().name}`
       : null;
     view.refresh();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (resultados.length) avisarInicio(tipo, resultados);
+  }
+
+  /** Janela com o resultado: deixa claro que o processo foi (ou não) aberto e gravado. */
+  function avisarInicio(tipo, resultados) {
+    const abertos = resultados.filter((r) => r.status === "ABERTO");
+    const nome = (r) => esc((Repository.findTeacher(String(r.id_docente)) || {}).name || `Docente ${r.id_docente}`);
+    const itens = resultados
+      .map((r) =>
+        r.status === "ABERTO"
+          ? `<li class="flex gap-2"><span class="font-mono text-ppgi" aria-hidden="true">✓</span><span><strong>${nome(r)}</strong> — processo nº ${r.id_processo} aberto · ${formatNumber(r.pontuacao)} pontos · ${r.apto ? "apto" : "com pendências"}</span></li>`
+          : `<li class="flex gap-2"><span class="font-mono text-danger" aria-hidden="true">✗</span><span><strong>${nome(r)}</strong> — não iniciado: ${esc(r.erro)}</span></li>`,
+      )
+      .join("");
+    const titulo = abertos.length
+      ? `✓ ${tipo} iniciado${abertos.length > 1 ? ` (${abertos.length} docentes)` : ""}`
+      : `${tipo} não iniciado`;
+    if (abertos.length) Feedback.toast(state.started);
+    const individual = !isBatch() && abertos.length === 1;
+    Feedback.openModal({
+      title: titulo,
+      body: `${abertos.length ? `<p class="mb-3">O cálculo foi gravado no processo. Agora a coordenação pode <strong>deferir ou indeferir</strong> nesta mesma tela.</p>` : ""}
+        <ul class="space-y-1.5">${itens}</ul>`,
+      actions: individual
+        ? [{ text: "OK", variant: "outline" }, { text: "Ver cálculo", onClick: () => window.location.assign(TeacherHeader.teacherUrl("calculo", String(abertos[0].id_docente))) }]
+        : [{ text: "OK" }],
+    });
   }
 
   function confirmStart() {
