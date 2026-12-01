@@ -1,15 +1,20 @@
 # Roteiro da apresentação — Plataforma de Baremas do PPGI
 
-Passo a passo para mostrar o sistema rodando local, do zero ao parecer enviado.
-Leva uns **15 minutos**. Todos os dados são **fictícios** (seed de demonstração).
+**~10 minutos + perguntas.** Fala curta e direto para o sistema rodando.
+Divisão sugerida (troquem os nomes à vontade):
+
+| Parte | Quem | Tempo | Tópicos pedidos pelo professor |
+|---|---|---|---|
+| 1. Escopo e funcionalidades | **Mariana** | 2 min | Relembrar escopo e objetivo · Principais funcionalidades |
+| 2. Sistema funcionando | **Anna** | 5 min | Back-end, front-end e banco de dados rodando |
+| 3. Limites, código e deploy | **Magdiel** | 2 min | O que não foi implementado · Código e estratégia de deploy |
+| Perguntas | os três | livre | Dúvidas pós-apresentação |
 
 ---
 
-## 0. Antes de apresentar (10 min antes)
+## Antes de começar (15 min antes)
 
-1. **PostgreSQL ligado.** No Windows: `services.msc` → `postgresql-x64-16` em execução.
-   (Ou `npm run db:up` se a máquina usar Docker.)
-2. **Código e dependências em dia** — na pasta `backend`:
+Na pasta `backend`, com o PostgreSQL ligado:
 
 ```powershell
 git pull
@@ -23,137 +28,119 @@ npm install
 npx prisma migrate deploy
 ```
 
-3. **Banco no ponto de partida da demo** (apaga tudo e recria o cenário):
-
 ```powershell
 npx prisma db seed
 ```
-
-   Deve aparecer: `Seed de demonstração concluído: 6 docentes, 4 discentes, 15 publicações, 1 coautoria(s) juntada(s) pelo Fuzzy Match, 1 para revisar, 2 processos.`
-
-4. **Ligar a API** (ela também serve o front):
 
 ```powershell
 npm run dev
 ```
 
-5. Abrir **http://localhost:3000** no navegador. Deixar o terminal da API visível
-   numa janela ao lado: é nele que aparece o e-mail do parecer (passo 9).
-6. Ter à mão a pasta **`demo/`** da raiz do repositório (arquivos usados nos passos 3 a 5).
-   Se o ano mudou desde o último commit, gere de novo com `npm run demo:arquivos`.
+Em **outro** terminal, também na pasta `backend` (abre o banco no navegador, em http://localhost:5555):
 
-**Logins** (senha `ppgi2026` para os dois):
+```powershell
+npx prisma studio
+```
 
-| Perfil | E-mail | Pode |
-|---|---|---|
-| Secretaria | `secretaria@ic.ufal.br` | Cadastros, importações, revisão, abrir processos, relatórios |
-| Coordenação | `coordenacao@ic.ufal.br` | Tudo da secretaria + **deferir/indeferir** e **parâmetros** |
-
-### O cenário
-
-| Docente | Situação no início | O que mostra |
-|---|---|---|
-| Ana C. Souza | Permanente, recredenciamento **deferido**, parecer enviado | Caso completo; coautoria dividida por 3 |
-| Bruno M. Lima | Permanente, recredenciamento **em andamento** | Pendências: sem produção com discente, orientação e docência |
-| Fernanda P. Rocha | Permanente desde o ano passado | Exceção de **recém-credenciada** |
-| Carla R. Pereira | Fora do PPGI, sem produção importada | **Credenciamento** do zero (passos 4 a 9) |
-| Gustavo, Helena | Colaboradores, sem produção | Importação em lote pelo `.zip` |
+Deixe abertos: **http://localhost:3000** (sistema), **http://localhost:5555** (banco), o **terminal da API**
+(back-end) e a pasta **`demo/`** (arquivos do QLattes). Login: `coordenacao@ic.ufal.br` / `ppgi2026`.
 
 ---
 
-## 1. Página inicial e login (1 min)
+## Parte 1 — Escopo e funcionalidades (Mariana, 2 min)
 
-- Mostrar a página pública (o que é o sistema, funcionalidades, equipe) → **Entrar**.
-- Entrar como **secretaria**. Dica: o botão *Preencher automaticamente* põe o login de demonstração.
+**Problema.** No PPGI/UFAL, credenciar e recredenciar docentes é feito à mão numa planilha: olhar o
+Lattes de cada um, classificar os artigos pelo Qualis, achar as coautorias entre docentes do programa,
+dividir os pontos e conferir os mínimos da **Resolução nº 1/2025**.
 
-> Fala: "Antes os dados ficavam só no navegador (localStorage). Agora tudo passa pela API REST
-> com PostgreSQL, com login por perfil."
+**Objetivo.** Automatizar esse caminho, do currículo ao parecer, usando o que o programa já usa
+(a extensão **QLattes**), com regras fiéis à resolução e um processo rastreável.
 
-## 2. Painel (1 min)
+**Funcionalidades e o que cada uma resolve:**
 
-- Cartões: docentes, processos em andamento (Bruno), relatórios enviados, dias até o prazo.
-- Tabela de processos em andamento: Bruno com **pendências**.
-- **Exportar planilhas**: baixar a produção em Excel (estrato, fonte, divisor e pontos de cada publicação).
+| Funcionalidade | Contribui para o objetivo porque… |
+|---|---|
+| **Ficha do docente** (dados pessoais, PPGI e publicações numa página) | Os dados que o barema usa ficam num lugar só |
+| **Importação do QLattes** (CSV individual ou .zip em lote) | A produção entra sem digitar artigo por artigo |
+| **Classificação Qualis automática** (CAPES → PUC-RS → Scopus; eventos pela sigla) | Ninguém precisa procurar estrato à mão |
+| **Fuzzy Match no PostgreSQL** | Acha o mesmo artigo em currículos diferentes e divide os pontos entre os coautores |
+| **Motor da Resolução 1/2025** | Pontos, mínimos e exceções calculados sempre do mesmo jeito |
+| **Processo e parecer** (abrir, deferir/indeferir, e-mail) | A decisão fica registrada e o docente recebe o resultado |
+| **Parâmetros editáveis** | Se a resolução mudar, a coordenação ajusta sem mexer no código |
 
-## 3. Bases Qualis (1 min) — arquivo `demo/qualis/qualis-puc-rs.csv`
+> Gancho para a próxima parte: "Vamos mostrar isso funcionando."
 
-- Menu **Bases Qualis**: mostrar o histórico (CAPES 2017–2020 e Qualis Eventos já carregados pelo seed).
-- Escolher a base **PUC-RS**, ano-base padrão, enviar o arquivo.
-- Na busca de veículos, procurar "Informática Teórica" (RITA): a PUC-RS diz **A4**, mas vale o **B3** da
-  CAPES (ordem CAPES → PUC-RS → Scopus).
+---
 
-## 4. Importar a produção do QLattes (2 min)
+## Parte 2 — Sistema funcionando (Anna, 5 min)
 
-**Individual** — arquivo `demo/qlattes/carla_pereira.csv`:
-- **Docentes** → Carla R. Pereira → **Perfil** → *Importar CSV do QLattes* → escolher o arquivo → *Importar produção*.
-- A Carla passa a ter publicações e pontos.
+Entrar como **coordenação** (pode tudo; a secretaria só não decide processos nem muda parâmetros).
 
-**Em lote** — arquivo `demo/qlattes/lote-colaboradores.zip`:
-- **Docentes** → importar o `.zip`. A barra de progresso acompanha o processamento em segundo plano.
-- Resultado: **2 de 3** importados (Gustavo e Helena). O terceiro CSV é de um pesquisador sem
-  cadastro e aparece no aviso de erro, com o motivo.
+1. **Painel** (15 s) — processos em andamento, relatórios enviados e prazo do ciclo.
+2. **Ficha do docente + QLattes** (1 min) — *Docentes* → **Carla R. Pereira** → aba **Ficha (cadastro)**.
+   Mostrar os três blocos (dados pessoais, PPGI, produção). Em *Importar do QLattes* escolher
+   `demo/qlattes/carla_pereira.csv` → **Salvar ficha e o CSV** → janela de confirmação; a tabela de
+   produção se enche, já com o estrato Qualis de cada artigo.
+3. **Fuzzy Match** (40 s) — *Revisão*: o par de **87,1%** (Carla × Bruno, "Uma ferramenta de testes mutantes")
+   são trabalhos diferentes → **Rejeitar**; o de **82,93%** (Fernanda × Bruno) é o mesmo artigo → **Confirmar**.
+   "Acima de 92% junta sozinho; entre 80 e 92 vem para cá."
+4. **Cálculo** (30 s) — *Docentes* → **Ana C. Souza** → *Cálculo*: "Compressão de modelos federados" tem
+   3 docentes do PPGI e vale **÷3**; total **2,8125** (mínimo 2,5) → apta.
+5. **Credenciamento** (1 min) — *Credenciamento* → **Carla** → apta → **Iniciar credenciamento** → *Confirmar*
+   → aparece a janela **"✓ Credenciamento iniciado"**. Em seguida **✓ Deferir** → vínculo *Permanente* →
+   *Confirmar* → janela **"✓ Processo deferido"** → **Ir para o relatório**.
+6. **Parecer e back-end** (40 s) — *Disparar por e-mail ao docente* → *Enviar agora*. Mostrar o **terminal
+   da API**: o e-mail sai ali (sem servidor de e-mail configurado). "O front só conversa com a API REST;
+   regras, cálculo e envio ficam no back-end."
+7. **Banco de dados** (40 s) — no **Prisma Studio**: `Avaliacao` (o processo da Carla como **DEFERIDO**),
+   `Correspondencia` (as decisões do Fuzzy Match) e `EstratoQualis` (as tabelas Qualis carregadas).
 
-> Fala: "O site do Lattes mudou em 24/11; o QLattes só funciona no *currículo anterior*. Por isso a
-> entrada é o CSV exportado manualmente pela extensão: o sistema não depende de raspar o Lattes."
+---
 
-## 5. Revisão — Fuzzy Match e Qualis sem estrato (2 min)
+## Parte 3 — O que não foi implementado, código e deploy (Magdiel, 2 min)
 
-Menu **Revisão**, aba **Coautorias**: dois pares com títulos parecidos.
-- **87,1** — Carla × Bruno, "Uma ferramenta de testes mutantes" × "Ferramenta de testes mutantes":
-  são trabalhos diferentes → **Rejeitar**.
-- **82,93** — Fernanda × Bruno, "Visualização de dados educacionais abertos" × "...educacionais":
-  é a mesma publicação → **Confirmar**. As autorias se juntam e a pontuação passa a ser dividida.
+**Não implementado / fora do nosso alcance:**
 
-> Fala: "Acima de 92% de semelhança a junção é automática (o seed já juntou uma); entre 80 e 92 vai
-> para revisão humana. Usa pg_trgm no PostgreSQL, além de DOI e título exato."
+- **Leitura automática do Lattes.** A produção entra pelo CSV da extensão QLattes, exportado à mão. O site
+  do Lattes mudou em 24/11/2026 e o QLattes só roda na versão "currículo anterior". Não fazemos raspagem
+  do site (ele tem CAPTCHA).
+- **Calibração do Fuzzy Match** com a planilha histórica (`Credenciamento2026.xlsx`), que ainda não recebemos.
+  Os cortes 92/80 são editáveis na tela Parâmetros.
+- **Importação da planilha de transição**, à espera do layout.
+- **Dados reais.** A demonstração usa dados fictícios; as tabelas Qualis oficiais e os CSVs dos docentes
+  são carregados pelo professor responsável.
+- **Login institucional** (SIGAA/LDAP): hoje o acesso é por e-mail e senha da própria plataforma.
+- **Envio real de e-mail** depende do servidor SMTP do IC; sem ele, o parecer aparece no terminal.
+- **Implantação num servidor da UFAL.** Hoje roda local (estratégia abaixo).
 
-Aba **Qualis sem estrato**: "Revista Alagoana de Computação" vale 0 até ser classificada.
-- Classificar como **B1** com justificativa (ex.: *Classificada pelo colegiado do PPGI*). A classificação manual
-  fica registrada e só vale enquanto nenhuma base oficial classificar o veículo.
+**Código:** github.com/eumagd/barema_ppgi
 
-## 6. Cálculo e Requisitos (2 min)
+- `backend/` — Node.js + Express 5, Prisma, PostgreSQL 16 (`pg_trgm`, `unaccent`); módulos por assunto e o motor
+  da resolução em funções puras.
+- `frontend/` — HTML, CSS (Tailwind) e JavaScript, servido pela própria API.
+- `README.md`, `GUIA-INSTALACAO.md` (passo a passo para o professor) e `backend/README.md` (todas as rotas da API).
+- **CI no GitHub Actions**: 57 testes de unidade e 51 de integração (com PostgreSQL de verdade) a cada push.
 
-- **Ana → Cálculo**: tabela por estrato; a publicação "Compressão de modelos federados" tem **3 docentes
-  do PPGI** como autores e vale **÷3** para cada um. Total **2,8125** (mínimo do recredenciamento: 2,5).
-- **Ana → Requisitos**: todos atendidos (pesquisa, periódico A4+, produção com discente, orientação, docência).
-- **Bruno → Requisitos**: o que falta (produção com discente, orientação e docência).
-- **Fernanda → Requisitos**: exceção de **recém-credenciada** (até 24 meses de vínculo fica isenta de orientação e docência).
+**Estratégia de deploy:**
 
-## 7. Abrir o credenciamento da Carla (1 min) — como secretaria
+1. Um servidor do IC (Linux) com **Node.js 20+** e **PostgreSQL 16**; um processo só serve API e telas.
+2. `git clone` → `npm ci` → `.env` com `DATABASE_URL`, `JWT_SECRET` e SMTP institucional.
+3. `npx prisma migrate deploy` → `npm run preparar` (resolução e parâmetros) → `npm run criar-usuario`.
+4. Rodar com **pm2** ou **systemd** e publicar por trás do **nginx** com **HTTPS**.
+5. Cópia de segurança diária com `pg_dump`. Atualizar = `git pull` + `migrate deploy` + reiniciar.
 
-- **Credenciamento** → modo **Individual** → docente **Carla R. Pereira**. O tipo vira *Credenciamento*
-  (ela ainda não é do PPGI) e a conferência mostra **APTA**.
-- Em **Coautorias identificadas**, desmarcar uma publicação tira ela da divisão de pontos (a da Carla com o Bruno some depois da rejeição do passo 5).
-- **Iniciar credenciamento** → *Confirmar*. O cálculo fica gravado no processo.
-- O aviso no topo diz que a decisão é da coordenação: a secretaria **não** vê os botões Deferir/Indeferir.
+---
 
-## 8. Decisão da coordenação (1 min)
+## Perguntas prováveis (respostas curtas)
 
-- **Sair** → entrar como **coordenação**.
-- **Credenciamento** → Carla: agora aparecem **⟳ Recalcular**, **✓ Deferir** e **✗ Indeferir**.
-- **Deferir** → vínculo **Permanente**, validade (ex.: daqui a 2 anos) → *Confirmar*.
-- A Carla passa a ser *PPGI · Permanente* e o processo mostra *deferido · válido até ...*.
-
-## 9. Relatório / parecer (1 min)
-
-- **Ir para o relatório** → prévia com produção por estrato e critérios do **credenciamento**.
-- **⎙ Gerar PDF** (impressão do navegador) e **Disparar por e-mail ao docente** → *Enviar agora*.
-- Sem SMTP configurado, o e-mail **aparece no terminal da API** (mostrar a janela): assunto,
-  critérios, produção considerada e conclusão.
-
-## 10. Parâmetros da resolução (1 min) — só coordenação
-
-- **Parâmetros**: pesos por estrato (A1 1 · A2 0,875 · A3 0,75 · A4 0,625 · B1 0,5), mínimos,
-  janelas, teto de orientandos, exceções. Tudo vem da tabela de parâmetros da Resolução nº 1/2025:
-  se a resolução mudar, muda aqui, sem mexer no código.
-- (Se for alterar algo ao vivo, volte o valor depois.)
-
-## 11. Fechamento (1 min)
-
-- Testes: `npm test` (unidade, motor da resolução) e `npm run test:integracao` (API + PostgreSQL),
-  rodando também no **GitHub Actions** a cada push.
-- O que fica para o professor responsável: carregar as tabelas Qualis oficiais, os CSVs reais do
-  QLattes e calibrar os cortes do Fuzzy Match (`GUIA-INSTALACAO.md`).
+| Pergunta | Resposta |
+|---|---|
+| Por que não puxar direto do Lattes? | O site tem CAPTCHA e mudou em 24/11; usamos a exportação do QLattes, que o programa já usa. |
+| Como o Fuzzy Match decide? | DOI igual ou mesmo veículo e título → junta. Senão, semelhança de trigramas (`pg_trgm`) no título, com ano ±1. ≥ 92 junta; 80–92 vai para revisão. |
+| E se a resolução mudar? | Pesos, mínimos e janelas ficam na tabela de parâmetros; a coordenação edita na tela. |
+| Importar o mesmo arquivo duas vezes duplica? | Não: guardamos o hash do arquivo, e reimportar só acrescenta o que é novo. |
+| Quem pode deferir? | Só o perfil **coordenação**; a secretaria prepara e abre os processos. |
+| Os pontos são arredondados? | Não: 4 casas decimais (0,875 ÷ 3) antes de comparar com os mínimos. |
 
 ---
 
@@ -161,8 +148,7 @@ Aba **Qualis sem estrato**: "Revista Alagoana de Computação" vale 0 até ser c
 
 | Problema | O que fazer |
 |---|---|
-| Algum passo deu errado / quer recomeçar | Parar a API (Ctrl+C), `npx prisma db seed`, `npm run dev` e recarregar a página |
-| `Can't reach database server` | PostgreSQL desligado: iniciar o serviço `postgresql-x64-16` |
-| `EADDRINUSE :3000` | Outra API já está rodando. Fechar o terminal antigo ou, no PowerShell: `Get-NetTCPConnection -LocalPort 3000 -State Listen \| % { Stop-Process -Id $_.OwningProcess }` |
-| Tela pede login toda hora | O seed recriou os usuários: sair e entrar de novo |
-| Tela sem dados após uma ação | Botão **⟳ Recarregar dados do servidor** no menu lateral |
+| Quer recomeçar a demo | Parar a API (Ctrl+C), `npx prisma db seed`, `npm run dev`, recarregar a página |
+| `Can't reach database server` | Ligar o serviço `postgresql-x64-16` (Windows: `services.msc`) |
+| `EADDRINUSE :3000` | Já há uma API rodando: feche o terminal antigo |
+| Tela sem dados após uma ação | **⟳ Recarregar dados do servidor**, no menu lateral |

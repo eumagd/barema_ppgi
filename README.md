@@ -80,6 +80,7 @@ flowchart TD
 |---|---|
 | **Painel** | Situação do ciclo: processos em andamento, relatórios a enviar e exportação XLSX/CSV |
 | **Docentes / Perfil** | Lista do IC, vínculo com o PPGI, importação do QLattes (.zip ou .csv) e do OpenAlex |
+| **Ficha do docente** | Dados pessoais, vínculo com o PPGI e produção (CSV do QLattes e publicações manuais) numa página só, salvos de uma vez |
 | **Cálculo / Requisitos** | Pontuação por publicação, divisão entre coautores e cada critério (exigido × obtido) |
 | **Relatório** | Parecer do docente, impressão em PDF e envio por e-mail |
 | **Credenciamento** | Abertura individual ou em lote, com conferência dos requisitos e das coautorias |
