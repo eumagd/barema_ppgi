@@ -124,7 +124,7 @@
       ? UI.table({ head, rows: teachers.map(teacherRow), caption: "Docentes do Instituto de Computação", footnote: "Dados do servidor do PPGI." })
       : total
         ? UI.emptyState("Nenhum docente encontrado com esses critérios. Revise a busca ou os filtros.")
-        : `${UI.emptyState("Nenhum docente cadastrado ainda.")}<div class="mt-3">${UI.button("+ Cadastrar o primeiro docente", { href: "cadastros.html?aba=docentes" })}</div>`;
+        : `${UI.emptyState("Nenhum docente cadastrado ainda.")}<div class="mt-3">${UI.button("+ Cadastrar o primeiro docente", { href: "docente.html" })}</div>`;
     return `<p class="mb-2 text-[13px] text-muted" aria-live="polite">Mostrando ${teachers.length} de ${total} docentes</p>${list}`;
   }
 
@@ -135,7 +135,7 @@
       ${undoBanner()}
       ${UI.panel({
         title,
-        actions: UI.button(syncing ? "⟳ Importando…" : "⤒ Importar currículos (QLattes)", { variant: "outline", action: "confirm-sync", disabled: syncing }),
+        actions: `<span class="flex flex-wrap gap-2">${UI.button("+ Novo docente", { href: "docente.html" })}${UI.button(syncing ? "⟳ Importando…" : "⤒ Importar currículos (QLattes)", { variant: "outline", action: "confirm-sync", disabled: syncing })}</span>`,
         body: filterBar() + teacherTable(),
       })}`;
   }

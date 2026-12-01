@@ -1,7 +1,7 @@
 /*
  * layout/teacher-header — identificação do docente + abas das funções individuais.
  *
- * É o ÚNICO caminho para Perfil, Cálculo, Requisitos, Relatório e Credenciamento
+ * É o ÚNICO caminho para Perfil, Ficha, Cálculo, Requisitos, Relatório e Credenciamento
  * (antes havia abas + cartões com botões + itens no menu levando às mesmas telas).
  */
 (function (PPGI) {
@@ -12,6 +12,7 @@
 
   const TABS = [
     { key: "perfil", label: "Perfil" },
+    { key: "docente", label: "Ficha (cadastro)" },
     { key: "calculo", label: "Cálculo" },
     { key: "verificacao", label: "Requisitos" },
     { key: "relatorios", label: "Relatório" },

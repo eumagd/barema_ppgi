@@ -116,7 +116,7 @@
           esc(d.departamento || "—"),
           d.vinculo ? UI.tag(d.vinculo === "PERMANENTE" ? "Permanente" : "Colaborador", "yellow") : `<span class="text-[13px] text-muted">—</span>`,
           d.id_lattes ? `<span class="font-mono text-[12px]">${esc(d.id_lattes)}</span>` : `<span class="text-[13px] text-danger">sem ID</span>`,
-          botoesLinha(d.id_docente, `Excluir ${d.nome}`),
+          `<span class="flex flex-wrap gap-2">${UI.button("Ficha", { variant: "outline", href: `docente.html?d=${d.id_docente}` })}${botoesLinha(d.id_docente, `Excluir ${d.nome}`)}</span>`,
         ])
       : null;
     const tabela = !lista
@@ -143,7 +143,11 @@
       ${rodapeFormulario(state.editando ? "Salvar alterações" : "Cadastrar docente")}
     </form>`;
     return layout(
-      UI.panel({ title: "Docentes", actions: UI.button("+ Novo docente", { variant: "outline", action: "novo" }), body: busca("Nome, e-mail ou matrícula…") + tabela }),
+      UI.panel({
+        title: "Docentes",
+        actions: `<span class="flex flex-wrap gap-2">${UI.button("+ Ficha completa (com publicações)", { href: "docente.html" })}${UI.button("+ Novo docente", { variant: "outline", action: "novo" })}</span>`,
+        body: busca("Nome, e-mail ou matrícula…") + tabela,
+      }),
       UI.panel({ title: state.editando ? `Editar · ${state.editando.nome}` : "Novo docente", body: form }),
     );
   }
